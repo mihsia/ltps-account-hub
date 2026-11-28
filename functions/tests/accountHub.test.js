@@ -1,0 +1,278 @@
+import { describe, expect, it } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { DEFAULT_APPS } = require('../lib/config.cjs');
+const { buildCustomClaims, measureClaimsBytes } = require('../lib/claims.cjs');
+const {
+  resolveActorContext,
+  canViewHub,
+  canManageHub,
+  canViewAppAccounts,
+  canManageAppAccounts,
+  assertCanMutateAccount,
+  projectAccountForCaller,
+} = require('../lib/permissions.cjs');
+const {
+  validateProfileFields,
+  validateAppAccessFields,
+  validateAppDefinition,
+  normalizeImportRow,
+  describeSignInDenial,
+} = require('../lib/validation.cjs');
+
+describe('Custom Claims 編碼與 1000 bytes 防護', () => {
+  it('將財務填報人員的模組壓縮為 2 碼短代碼且控制在極小容量內', () => {
+    const claims = buildCustomClaims(
+      {
+        uid: 'u1',
+        email: 'teacher@tmail.ilc.edu.tw',
+        globalStatus: 'active',
+        isSuperAdmin: false,
+        claimsVersion: 4,
+        apps: {
+          finance: { status: 'active', role: 'editor', modules: ['basic', 'budget', 'library'] },
+          patrol: { status: 'active', role: 'user', modules: [] },
+          board: { status: 'disabled', role: 'viewer', modules: [] },
+        },
+      },
+      DEFAULT_APPS,
+    );
+
+    expect(claims).toEqual({
+      g: 1,
+      sa: 0,
+      v: 4,
+      apps: {
+        finance: { r: 'e', m: ['bs', 'bg', 'lb'] },
+        patrol: { r: 'u' },
+      },
+    });
+    expect(measureClaimsBytes(claims)).toBeLessThan(120);
+  });
+
+  it('管理者不攜帶 modules 陣列；全校停用時清空所有 apps claims', () => {
+    const adminClaims = buildCustomClaims({
+      email: 'admin@tmail.ilc.edu.tw',
+      globalStatus: 'active',
+      isSuperAdmin: true,
+      apps: {
+        finance: { status: 'active', role: 'admin', modules: ['basic'] },
+      },
+    });
+    expect(adminClaims).toEqual({ g: 1, sa: 1, v: 1, apps: { finance: { r: 'a' } } });
+
+    const disabledClaims = buildCustomClaims({
+      email: 'left@tmail.ilc.edu.tw',
+      globalStatus: 'disabled',
+      isSuperAdmin: true,
+      apps: {
+        finance: { status: 'active', role: 'admin' },
+      },
+    });
+    expect(disabledClaims).toEqual({ g: 0, sa: 0, v: 1, apps: {} });
+  });
+
+  it('超過 1000 bytes 時拋出明確中文錯誤', () => {
+    const giantApps = {};
+    for (let i = 0; i < 40; i += 1) {
+      giantApps[`system_number_${i}`] = {
+        status: 'active',
+        role: 'editor',
+        modules: ['mod_alpha', 'mod_beta', 'mod_gamma'],
+      };
+    }
+    expect(() =>
+      buildCustomClaims({
+        email: 'heavy@tmail.ilc.edu.tw',
+        globalStatus: 'active',
+        apps: giantApps,
+      }),
+    ).toThrow(/1000 bytes/);
+  });
+});
+
+describe('雙層管理員分權矩陣（校級超管 vs 單一系統管理員）', () => {
+  const superAdmin = resolveActorContext({
+    uid: 'super-1',
+    email: 'mihsia@gmail.com',
+    accountDoc: {
+      uid: 'super-1',
+      email: 'mihsia@gmail.com',
+      globalStatus: 'active',
+      isSuperAdmin: true,
+      apps: { finance: { status: 'active', role: 'admin' } },
+    },
+  });
+
+  const financeAdmin = resolveActorContext({
+    uid: 'fin-admin',
+    email: 'fin@tmail.ilc.edu.tw',
+    accountDoc: {
+      uid: 'fin-admin',
+      email: 'fin@tmail.ilc.edu.tw',
+      globalStatus: 'active',
+      isSuperAdmin: false,
+      apps: { finance: { status: 'active', role: 'admin' } },
+    },
+  });
+
+  const settingsViewer = resolveActorContext({
+    uid: 'fin-viewer',
+    email: 'viewer@tmail.ilc.edu.tw',
+    accountDoc: {
+      uid: 'fin-viewer',
+      email: 'viewer@tmail.ilc.edu.tw',
+      globalStatus: 'active',
+      isSuperAdmin: false,
+      apps: { finance: { status: 'active', role: 'editor', modules: ['settings'] } },
+    },
+  });
+
+  it('正確判定檢視與管理範圍', () => {
+    expect(canViewHub(superAdmin)).toBe(true);
+    expect(canManageHub(superAdmin)).toBe(true);
+    expect(canManageAppAccounts(superAdmin, 'patrol')).toBe(true);
+
+    expect(canViewHub(financeAdmin)).toBe(false);
+    expect(canManageAppAccounts(financeAdmin, 'finance')).toBe(true);
+    expect(canManageAppAccounts(financeAdmin, 'patrol')).toBe(false);
+
+    expect(canViewAppAccounts(settingsViewer, 'finance')).toBe(true);
+    expect(canManageAppAccounts(settingsViewer, 'finance')).toBe(false);
+  });
+
+  it('單一系統管理員不可執行全校停用、不可修改他系統、不可動超管帳號', () => {
+    const teacher = {
+      uid: 't1',
+      email: 't1@tmail.ilc.edu.tw',
+      globalStatus: 'active',
+      isSuperAdmin: false,
+    };
+    expect(
+      assertCanMutateAccount({
+        actor: financeAdmin,
+        action: 'setGlobalStatus',
+        targetUid: 't1',
+        targetAccount: teacher,
+        nextGlobalStatus: 'disabled',
+      }).allowed,
+    ).toBe(false);
+
+    expect(
+      assertCanMutateAccount({
+        actor: financeAdmin,
+        action: 'update',
+        appId: 'patrol',
+        targetUid: 't1',
+        targetAccount: teacher,
+      }).allowed,
+    ).toBe(false);
+
+    expect(
+      assertCanMutateAccount({
+        actor: financeAdmin,
+        action: 'setAppStatus',
+        appId: 'finance',
+        targetUid: 'super-1',
+        targetAccount: { uid: 'super-1', email: 'mihsia@gmail.com', isSuperAdmin: true },
+        nextAppStatus: 'disabled',
+        appConfig: DEFAULT_APPS.finance,
+      }).allowed,
+    ).toBe(false);
+  });
+
+  it('Bootstrap 超管 mihsia@gmail.com 永遠不可被停用或拔除超管', () => {
+    const anotherSuper = resolveActorContext({
+      uid: 'super-2',
+      email: 'principal@tmail.ilc.edu.tw',
+      accountDoc: { uid: 'super-2', email: 'principal@tmail.ilc.edu.tw', globalStatus: 'active', isSuperAdmin: true },
+    });
+    const bootstrapDoc = { uid: 'super-1', email: 'mihsia@gmail.com', globalStatus: 'active', isSuperAdmin: true };
+
+    expect(
+      assertCanMutateAccount({
+        actor: anotherSuper,
+        action: 'setGlobalStatus',
+        targetUid: 'super-1',
+        targetAccount: bootstrapDoc,
+        nextGlobalStatus: 'disabled',
+      }).allowed,
+    ).toBe(false);
+
+    expect(
+      assertCanMutateAccount({
+        actor: anotherSuper,
+        action: 'setSuperAdmin',
+        targetUid: 'super-1',
+        targetAccount: bootstrapDoc,
+        nextIsSuperAdmin: false,
+      }).allowed,
+    ).toBe(false);
+  });
+
+  it('單系統模式裁切資料不洩漏其他系統權限', () => {
+    const fullDoc = {
+      uid: 't1',
+      email: 't1@tmail.ilc.edu.tw',
+      name: '王小明',
+      dept: '教務處',
+      globalStatus: 'active',
+      isSuperAdmin: false,
+      apps: {
+        finance: { status: 'active', role: 'editor', modules: ['budget'] },
+        patrol: { status: 'active', role: 'admin', modules: [] },
+      },
+    };
+    const projected = projectAccountForCaller(fullDoc, { mode: 'app', appId: 'finance' });
+    expect(projected.appAccess).toEqual({ status: 'active', role: 'editor', modules: ['budget'] });
+    expect(projected.apps).toBeUndefined();
+  });
+});
+
+describe('欄位驗證、批次匯入正規化與登入守門', () => {
+  it('標準化中文匯入列（自動補 @tmail.ilc.edu.tw、映射中文角色與模組）', () => {
+    const row = normalizeImportRow(
+      {
+        name: '王小明',
+        account: 'wang.xm',
+        dept: '總務處',
+        jobTitle: '出納組長',
+        role: '填報人員',
+        modules: '歲入歲出、圖書藏書',
+      },
+      DEFAULT_APPS.finance,
+    );
+    expect(row).toEqual({
+      name: '王小明',
+      email: 'wang.xm@tmail.ilc.edu.tw',
+      dept: '總務處',
+      jobTitle: '出納組長',
+      role: 'editor',
+      modules: ['budget', 'library'],
+    });
+    expect(validateProfileFields(row).valid).toBe(true);
+    expect(validateAppAccessFields(row, DEFAULT_APPS.finance).valid).toBe(true);
+  });
+
+  it('系統註冊定義驗證擋下重複短代碼與非法系統代碼', () => {
+    expect(validateAppDefinition({ id: 'Bad ID!', name: 'x', roles: [] }).valid).toBe(false);
+    expect(
+      validateAppDefinition({
+        id: 'leave-record',
+        name: '請假系統',
+        roles: [
+          { key: 'admin', label: '管理者', shortCode: 'a', isAdmin: true },
+          { key: 'user', label: '人員', shortCode: 'a', isAdmin: false },
+        ],
+      }).valid,
+    ).toBe(false);
+  });
+
+  it('登入守門放行啟用中帳號與 Bootstrap 超管，拒絕未建帳或全校停用帳號', () => {
+    expect(describeSignInDenial(null, 'mihsia@gmail.com')).toBeNull();
+    expect(describeSignInDenial(null, 'stranger@gmail.com')).toContain('尚未建立');
+    expect(describeSignInDenial({ globalStatus: 'disabled' }, 'left@tmail.ilc.edu.tw')).toContain('全校停用');
+    expect(describeSignInDenial({ globalStatus: 'active' }, 'ok@tmail.ilc.edu.tw')).toBeNull();
+  });
+});

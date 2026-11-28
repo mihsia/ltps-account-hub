@@ -1,0 +1,71 @@
+{
+  "name": "@ltps/account-sdk",
+  "version": "1.0.0",
+  "description": "利澤國小校級統一帳號管理中心與前端共用 SDK",
+  "private": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./packages/sdk/dist/index.d.ts",
+      "import": "./packages/sdk/dist/index.js"
+    },
+    "./core": {
+      "types": "./packages/sdk/dist/core/index.d.ts",
+      "import": "./packages/sdk/dist/core.js"
+    },
+    "./react": {
+      "types": "./packages/sdk/dist/react/index.d.ts",
+      "import": "./packages/sdk/dist/react.js"
+    },
+    "./styles.css": "./packages/sdk/dist/styles.css"
+  },
+  "files": [
+    "packages/sdk/dist"
+  ],
+  "peerDependencies": {
+    "firebase": ">=10.0.0",
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0",
+    "xlsx": ">=0.18.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "xlsx": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "dev:console": "vite --config console/vite.config.ts",
+    "build:sdk": "vite build --config packages/sdk/vite.config.ts && tsc -p packages/sdk/tsconfig.build.json",
+    "build:console": "vite build --config console/vite.config.ts",
+    "build": "npm run build:sdk && npm run build:console",
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.ts\"",
+    "typecheck": "tsc --noEmit -p packages/sdk/tsconfig.json && tsc --noEmit -p console/tsconfig.json",
+    "init:apps": "node scripts/init-apps-registry.mjs",
+    "migrate:finance": "node scripts/migrate-from-finance.mjs",
+    "migrate:finance:dry-run": "node scripts/migrate-from-finance.mjs --dry-run"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "firebase": "^11.0.2",
+    "firebase-admin": "^12.7.0",
+    "firebase-tools": "^15.26.0",
+    "jsdom": "^25.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^4.1.10",
+    "xlsx": "^0.18.5"
+  }
+}

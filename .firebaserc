@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "ltps-finance-budget"
+  },
+  "targets": {
+    "ltps-finance-budget": {
+      "hosting": {
+        "accounts": [
+          "ltps-accounts"
+        ]
+      }
+    }
+  }
+}

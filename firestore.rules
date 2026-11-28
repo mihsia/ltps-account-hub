@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 預設全面拒絕，所有寫入一律經由 Cloud Functions Admin SDK 執行，
+    // 確保 Firestore 主檔、Firebase Auth Custom Claims 與稽核紀錄原子一致。
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isGlobalActive() {
+      return isSignedIn() && request.auth.token.g == 1;
+    }
+
+    function isSuperAdmin() {
+      return isGlobalActive() && request.auth.token.sa == 1;
+    }
+
+    // 教職員帳號主檔：
+    // - 使用者本人可 get 自己的文件（供前端監聽 claimsVersion 即時刷新 ID Token）
+    // - 校級超級管理員可讀取全校名單
+    // - 單一系統管理員透過 accounts_list Cloud Function 讀取裁切後的該系統名單，
+    //   避免透過直接查詢洩漏其他系統權限。
+    match /accounts/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // 系統註冊表（僅含系統名稱、角色與模組定義，無個人隱私資料）
+    match /apps/{appId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // 跨系統帳號異動稽核紀錄（唯增，由後端寫入；單一系統管理員經由 accounts_listLogs 取得篩選後紀錄）
+    match /accountLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+  }
+}
