@@ -114,6 +114,7 @@ function AppRegistryPanel() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editingApp, setEditingApp] = useState<AppDefinition | null>(null);
 
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
@@ -122,6 +123,32 @@ function AppRegistryPanel() {
   const [newUrl, setNewUrl] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const openCreateForm = () => {
+    setEditingApp(null);
+    setNewId('');
+    setNewName('');
+    setNewShortName('');
+    setNewTargetProjectId('');
+    setNewUrl('');
+    setNewDesc('');
+    setShowForm(true);
+    setError(null);
+    setSuccess(null);
+  };
+
+  const openEditForm = (appDef: AppDefinition) => {
+    setEditingApp(appDef);
+    setNewId(appDef.id);
+    setNewName(appDef.name);
+    setNewShortName(appDef.shortName || appDef.name);
+    setNewTargetProjectId(appDef.targetProjectId || '');
+    setNewUrl(appDef.url || '');
+    setNewDesc(appDef.description || '');
+    setShowForm(true);
+    setError(null);
+    setSuccess(null);
+  };
 
   const loadApps = useCallback(async () => {
     if (!client) return;
@@ -155,13 +182,17 @@ function AppRegistryPanel() {
         targetProjectId: newTargetProjectId.trim().toLowerCase(),
         description: newDesc.trim(),
         url: newUrl.trim(),
-        roles: [
-          { key: 'admin', label: '系統管理員', shortCode: 'a', isAdmin: true, supportsModules: false },
-          { key: 'user', label: '一般人員', shortCode: 'u', isAdmin: false, supportsModules: false },
-        ],
-        modules: [],
-        accountViewerModules: [],
+        roles: editingApp?.roles?.length
+          ? editingApp.roles
+          : [
+              { key: 'admin', label: '系統管理員', shortCode: 'a', isAdmin: true, supportsModules: false },
+              { key: 'user', label: '一般人員', shortCode: 'u', isAdmin: false, supportsModules: false },
+            ],
+        modules: editingApp?.modules ?? [],
+        accountViewerModules: editingApp?.accountViewerModules ?? [],
       });
+      const wasEditing = Boolean(editingApp);
+      setEditingApp(null);
       setNewId('');
       setNewName('');
       setNewShortName('');
@@ -169,10 +200,14 @@ function AppRegistryPanel() {
       setNewUrl('');
       setNewDesc('');
       setShowForm(false);
-      setSuccess('已註冊新系統！現在可直接在帳號管理中為教職員指派此系統權限。');
+      setSuccess(
+        wasEditing
+          ? '已更新系統資訊！'
+          : '已註冊新系統！現在可直接在帳號管理中為教職員指派此系統權限。',
+      );
       await loadApps();
     } catch (err) {
-      setError(err instanceof Error ? err.message : '註冊系統失敗');
+      setError(err instanceof Error ? err.message : '儲存系統設定失敗');
     } finally {
       setSaving(false);
     }
@@ -191,7 +226,7 @@ function AppRegistryPanel() {
           <button
             type="button"
             className="ltps-ah-btn ltps-ah-btn-primary"
-            onClick={() => setShowForm((v) => !v)}
+            onClick={() => (showForm ? setShowForm(false) : openCreateForm())}
           >
             {showForm ? '收合表單' : '＋ 註冊新校務系統'}
           </button>
@@ -203,12 +238,21 @@ function AppRegistryPanel() {
 
       {showForm && (
         <div className="ltps-ah-card" style={{ padding: 18 }}>
-          <h2 style={{ margin: '0 0 14px', fontSize: 15 }}>新增校務系統</h2>
+          <h2 style={{ margin: '0 0 14px', fontSize: 15 }}>
+            {editingApp ? `編輯校務系統：${editingApp.name}（${editingApp.id}）` : '新增校務系統'}
+          </h2>
           <form onSubmit={(e) => void handleRegisterApp(e)}>
             <div className="ltps-ah-form-grid">
               <div>
                 <label className="ltps-ah-label">系統代碼（appId，小寫英數）</label>
-                <input className="ltps-ah-input" required placeholder="例如：music" value={newId} onChange={(e) => setNewId(e.target.value)} />
+                <input
+                  className="ltps-ah-input"
+                  required
+                  disabled={Boolean(editingApp)}
+                  placeholder="例如：music"
+                  value={newId}
+                  onChange={(e) => setNewId(e.target.value)}
+                />
               </div>
               <div>
                 <label className="ltps-ah-label">系統全名</label>
@@ -232,9 +276,18 @@ function AppRegistryPanel() {
               <input className="ltps-ah-input" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
             </div>
             <div className="ltps-ah-actions" style={{ justifyContent: 'flex-end' }}>
-              <button type="button" className="ltps-ah-btn" onClick={() => setShowForm(false)}>取消</button>
+              <button
+                type="button"
+                className="ltps-ah-btn"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingApp(null);
+                }}
+              >
+                取消
+              </button>
               <button type="submit" className="ltps-ah-btn ltps-ah-btn-primary" disabled={saving}>
-                {saving ? '註冊中…' : '確認註冊'}
+                {saving ? '儲存中…' : editingApp ? '儲存變更' : '確認註冊'}
               </button>
             </div>
           </form>
@@ -257,11 +310,20 @@ function AppRegistryPanel() {
                     )}
                   </div>
                 </div>
-                {a.url && (
-                  <a className="ltps-ah-btn ltps-ah-btn-sm" href={a.url} target="_blank" rel="noreferrer">
-                    開啟 ↗
-                  </a>
-                )}
+                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    className="ltps-ah-btn ltps-ah-btn-sm"
+                    onClick={() => openEditForm(a)}
+                  >
+                    編輯
+                  </button>
+                  {a.url && (
+                    <a className="ltps-ah-btn ltps-ah-btn-sm" href={a.url} target="_blank" rel="noreferrer">
+                      開啟 ↗
+                    </a>
+                  )}
+                </div>
               </div>
 
               {a.description && (
