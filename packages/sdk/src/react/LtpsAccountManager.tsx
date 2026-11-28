@@ -88,6 +88,22 @@ export interface LtpsAccountManagerProps {
   subtitle?: string;
 }
 
+const DEPT_AVATAR_PALETTE: Record<string, { bg: string; fg: string }> = {
+  校長室: { bg: '#F2EAF9', fg: '#5B3A82' },
+  教務處: { bg: '#E6F1F8', fg: '#0F4C66' },
+  學務處: { bg: '#FFF4DC', fg: '#8A5A00' },
+  總務處: { bg: '#E8F2EE', fg: '#1F5F52' },
+  人事室: { bg: '#FBE9F2', fg: '#7A224B' },
+  會計室: { bg: '#FDECE8', fg: '#9A3825' },
+  輔導室: { bg: '#EAF5E6', fg: '#2C5420' },
+  幼兒園: { bg: '#FBEAE2', fg: '#823D1E' },
+  其他: { bg: '#EDEAE2', fg: '#545A54' },
+};
+
+function avatarStyleForDept(dept?: string) {
+  return DEPT_AVATAR_PALETTE[dept || '其他'] || DEPT_AVATAR_PALETTE['其他'];
+}
+
 export function LtpsAccountManager({
   mode = 'app',
   appId = 'finance',
@@ -121,6 +137,8 @@ export function LtpsAccountManager({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [busyUid, setBusyUid] = useState<string | null>(null);
+  const [copiedUid, setCopiedUid] = useState<string | null>(null);
+  const [confirmGlobalDisable, setConfirmGlobalDisable] = useState<{ uid: string; name: string; email: string } | null>(null);
 
   // 編輯狀態
   const [editingUid, setEditingUid] = useState<string | null>(null);
@@ -674,24 +692,40 @@ export function LtpsAccountManager({
         </div>
       )}
 
-      {/* 統計摘要 */}
+      {/* 統計摘要（可直接點選切換篩選） */}
       <div className="ltps-ah-stats">
-        <div className="ltps-ah-stat-card">
+        <button
+          type="button"
+          className={`ltps-ah-stat-card${statusFilter === 'all' ? ' is-active' : ''}`}
+          onClick={() => setStatusFilter('all')}
+        >
           <div className="ltps-ah-stat-label">{mode === 'hub' ? '全校帳號數' : '本系統帳號數'}</div>
           <div className="ltps-ah-stat-value">{stats.total}</div>
-        </div>
-        <div className="ltps-ah-stat-card">
+        </button>
+        <button
+          type="button"
+          className={`ltps-ah-stat-card${statusFilter === 'active' ? ' is-active' : ''}`}
+          onClick={() => setStatusFilter('active')}
+        >
           <div className="ltps-ah-stat-label">啟用中</div>
           <div className="ltps-ah-stat-value" style={{ color: 'var(--ltps-ah-accent)' }}>{stats.active}</div>
-        </div>
-        <div className="ltps-ah-stat-card">
+        </button>
+        <button
+          type="button"
+          className={`ltps-ah-stat-card${statusFilter === 'admin' ? ' is-active' : ''}`}
+          onClick={() => setStatusFilter('admin')}
+        >
           <div className="ltps-ah-stat-label">{mode === 'hub' ? '校級超級管理員' : '管理者'}</div>
           <div className="ltps-ah-stat-value" style={{ color: 'var(--ltps-ah-purple)' }}>{stats.admins}</div>
-        </div>
-        <div className="ltps-ah-stat-card">
+        </button>
+        <button
+          type="button"
+          className={`ltps-ah-stat-card${statusFilter === 'disabled' ? ' is-active' : ''}`}
+          onClick={() => setStatusFilter('disabled')}
+        >
           <div className="ltps-ah-stat-label">已停用</div>
           <div className="ltps-ah-stat-value" style={{ color: 'var(--ltps-ah-danger)' }}>{stats.disabled}</div>
-        </div>
+        </button>
       </div>
 
       {/* 搜尋與篩選工具列 */}
@@ -708,7 +742,7 @@ export function LtpsAccountManager({
           <select
             aria-label="預設新增與匯入目標系統"
             className="ltps-ah-select"
-            style={{ width: 190 }}
+            style={{ width: 200 }}
             value={activeAppId}
             onChange={(e) => setActiveAppId(e.target.value)}
           >
@@ -739,7 +773,7 @@ export function LtpsAccountManager({
       </div>
 
       {availableDepts.length > 1 && (
-        <div className="ltps-ah-filter-group" style={{ marginBottom: 14 }}>
+        <div className="ltps-ah-dept-bar" role="tablist" aria-label="處室篩選">
           <button
             type="button"
             className={`ltps-ah-chip${deptFilter === 'ALL' ? ' is-active' : ''}`}
@@ -762,9 +796,34 @@ export function LtpsAccountManager({
 
       {/* 清單區 */}
       {loading ? (
-        <div className="ltps-ah-card ltps-ah-empty">正在載入帳號資料…</div>
+        <div className="ltps-ah-card" aria-busy="true" aria-label="正在載入帳號資料">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="ltps-ah-row">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div className="ltps-ah-avatar" style={{ background: '#EEEBE2' }} />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div className="ltps-ah-skeleton-line" style={{ width: '32%' }} />
+                  <div className="ltps-ah-skeleton-line" style={{ width: '54%' }} />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : deptGroups.length === 0 ? (
-        <div className="ltps-ah-card ltps-ah-empty">目前沒有符合條件的帳號資料。</div>
+        <div className="ltps-ah-card ltps-ah-empty">
+          目前沒有符合條件的帳號資料。
+          {(search || deptFilter !== 'ALL' || statusFilter !== 'all') && (
+            <div style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                className="ltps-ah-btn ltps-ah-btn-sm"
+                onClick={() => { setSearch(''); setDeptFilter('ALL'); setStatusFilter('all'); }}
+              >
+                清除篩選條件
+              </button>
+            </div>
+          )}
+        </div>
       ) : (
         deptGroups.map(({ dept, items }) => (
           <div key={dept} className="ltps-ah-card">
@@ -779,6 +838,8 @@ export function LtpsAccountManager({
               const isGloballyDisabled = acc.globalStatus !== 'active';
               const isAppDisabled = mode === 'app' && acc.appAccess?.status !== 'active';
               const lockedForAppAdmin = !isSuperAdmin && acc.isSuperAdmin;
+              const avColor = avatarStyleForDept(acc.dept);
+              const initialChar = (acc.name || acc.email || '?').trim().slice(0, 1).toUpperCase();
 
               return (
                 <div
@@ -786,25 +847,51 @@ export function LtpsAccountManager({
                   className={`ltps-ah-row${isGloballyDisabled || isAppDisabled ? ' is-disabled' : ''}`}
                 >
                   <div className="ltps-ah-row-main">
-                    <div className="ltps-ah-person">
-                      <div className="ltps-ah-person-name">
-                        <span>{acc.name}</span>
-                        {acc.jobTitle && (
-                          <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--ltps-ah-ink-muted)' }}>
-                            {acc.jobTitle}
-                          </span>
-                        )}
-                        {acc.isSuperAdmin && (
-                          <span className="ltps-ah-badge ltps-ah-badge-super">校級超管</span>
-                        )}
-                        {isGloballyDisabled && (
-                          <span className="ltps-ah-badge ltps-ah-badge-danger">全校停用</span>
-                        )}
-                        {!isGloballyDisabled && isAppDisabled && (
-                          <span className="ltps-ah-badge ltps-ah-badge-warn">本系統已停權</span>
-                        )}
+                    <div className="ltps-ah-person-wrap">
+                      <span
+                        className="ltps-ah-avatar"
+                        style={{ background: avColor.bg, color: avColor.fg }}
+                        aria-hidden="true"
+                      >
+                        {initialChar}
+                      </span>
+                      <div className="ltps-ah-person">
+                        <div className="ltps-ah-person-name">
+                          <span>{acc.name}</span>
+                          {acc.jobTitle && (
+                            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--ltps-ah-ink-muted)' }}>
+                              {acc.jobTitle}
+                            </span>
+                          )}
+                          {acc.isSuperAdmin && (
+                            <span className="ltps-ah-badge ltps-ah-badge-super">校級超管</span>
+                          )}
+                          {isGloballyDisabled && (
+                            <span className="ltps-ah-badge ltps-ah-badge-danger">全校停用</span>
+                          )}
+                          {!isGloballyDisabled && isAppDisabled && (
+                            <span className="ltps-ah-badge ltps-ah-badge-warn">本系統已停權</span>
+                          )}
+                        </div>
+                        <div className="ltps-ah-person-email-row">
+                          <span>{acc.email}</span>
+                          {typeof navigator !== 'undefined' && navigator.clipboard && (
+                            <button
+                              type="button"
+                              className="ltps-ah-btn ltps-ah-btn-ghost"
+                              title="複製 Email"
+                              onClick={() => {
+                                void navigator.clipboard.writeText(acc.email).then(() => {
+                                  setCopiedUid(acc.uid);
+                                  window.setTimeout(() => setCopiedUid((cur) => (cur === acc.uid ? null : cur)), 1600);
+                                }).catch(() => {});
+                              }}
+                            >
+                              {copiedUid === acc.uid ? '✓ 已複製' : '複製'}
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div className="ltps-ah-person-email">{acc.email}</div>
                     </div>
 
                     <div className="ltps-ah-badges">
@@ -887,11 +974,13 @@ export function LtpsAccountManager({
                               type="button"
                               className={`ltps-ah-btn ltps-ah-btn-sm${acc.globalStatus === 'active' ? ' ltps-ah-btn-danger' : ''}`}
                               disabled={isBusy || acc.isBootstrap || (isSelf && acc.globalStatus === 'active')}
-                              onClick={() =>
-                                void handleToggleGlobalStatus(
-                                  acc.uid,
-                                  acc.globalStatus === 'active' ? 'disabled' : 'active',
-                                )}
+                              onClick={() => {
+                                if (acc.globalStatus === 'active') {
+                                  setConfirmGlobalDisable({ uid: acc.uid, name: acc.name, email: acc.email });
+                                } else {
+                                  void handleToggleGlobalStatus(acc.uid, 'active');
+                                }
+                              }}
                             >
                               {acc.globalStatus === 'active' ? '全校停用' : '恢復啟用'}
                             </button>
@@ -1212,6 +1301,43 @@ export function LtpsAccountManager({
                 onClick={() => void handleSaveHubAppAccess()}
               >
                 儲存權限
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 全校停用二次確認彈窗 */}
+      {confirmGlobalDisable && (
+        <div className="ltps-ah-modal-backdrop" role="dialog" aria-modal="true" aria-label="確認全校停用">
+          <div className="ltps-ah-modal ltps-ah-modal-sm">
+            <div className="ltps-ah-modal-header">
+              <strong style={{ fontSize: 15, color: 'var(--ltps-ah-danger)' }}>確認執行全校停用？</strong>
+              <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={() => setConfirmGlobalDisable(null)}>✕</button>
+            </div>
+            <div className="ltps-ah-modal-body" style={{ fontSize: 13.5, lineHeight: 1.7, color: 'var(--ltps-ah-ink-secondary)' }}>
+              您即將停用 <strong>{confirmGlobalDisable.name}</strong>（<code>{confirmGlobalDisable.email}</code>）的<strong>全校帳號</strong>：
+              <ul style={{ margin: '8px 0 0', paddingLeft: 20 }}>
+                <li>此人將無法登入<strong>所有</strong>已接入的校務系統。</li>
+                <li>系統將立即撤銷其現有的登入工作階段（Refresh Token）。</li>
+                <li>若只需關閉單一系統權限，請改按「指派系統」進行調整。</li>
+              </ul>
+            </div>
+            <div className="ltps-ah-modal-footer">
+              <button type="button" className="ltps-ah-btn" onClick={() => setConfirmGlobalDisable(null)}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="ltps-ah-btn ltps-ah-btn-danger-solid"
+                disabled={busyUid === confirmGlobalDisable.uid}
+                onClick={async () => {
+                  const target = confirmGlobalDisable;
+                  setConfirmGlobalDisable(null);
+                  await handleToggleGlobalStatus(target.uid, 'disabled');
+                }}
+              >
+                確認全校停用
               </button>
             </div>
           </div>

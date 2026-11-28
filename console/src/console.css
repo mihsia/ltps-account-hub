@@ -1,0 +1,396 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #F5F3EE;
+  color: #1E2420;
+  font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.console-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  background: #F5F3EE;
+}
+
+/* 桌面端左側固定側邊欄 */
+.console-sidebar {
+  width: 256px;
+  flex-shrink: 0;
+  background: #FAF8F4;
+  border-right: 1px solid #E3DFD3;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.console-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 8px 18px;
+  border-bottom: 1px solid #EAE6DC;
+  margin-bottom: 16px;
+}
+
+.console-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #1F5F52;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(31, 95, 82, 0.25);
+}
+
+.console-brand-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1E2420;
+  line-height: 1.25;
+}
+
+.console-brand-sub {
+  font-size: 11.5px;
+  color: #707870;
+  margin-top: 2px;
+}
+
+.console-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.console-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #454B45;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.console-nav-item:hover {
+  background: #EFECE3;
+  color: #1E2420;
+}
+
+.console-nav-item.is-active {
+  background: #E8F2EE;
+  color: #1F5F52;
+}
+
+.console-sidebar-footer {
+  border-top: 1px solid #EAE6DC;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.console-user-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E8E4D9;
+}
+
+.console-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #1F5F52;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.console-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.console-user-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.console-user-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1E2420;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.console-user-email {
+  font-size: 11px;
+  color: #707870;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 行動端頂部吸頂列（桌面端隱藏） */
+.console-mobile-header {
+  display: none;
+}
+
+/* 主內容區域 */
+.console-content-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.console-main {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 28px 56px;
+}
+
+/* 行動端底部原生感導航列（桌面端隱藏） */
+.console-bottom-nav {
+  display: none;
+}
+
+/* 登入頁（質感滿版卡片） */
+.console-login-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: radial-gradient(circle at top right, #E8F2EE 0%, #F5F3EE 52%, #EFECE3 100%);
+}
+
+.console-login-card {
+  width: min(440px, 100%);
+  background: #FFFFFF;
+  border: 1px solid #E3DFD3;
+  border-radius: 18px;
+  padding: 36px 30px 28px;
+  box-shadow: 0 18px 48px rgba(24, 32, 26, 0.08);
+  text-align: center;
+}
+
+.console-login-shield {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 18px;
+  border-radius: 16px;
+  background: #1F5F52;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(31, 95, 82, 0.25);
+}
+
+.console-google-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 11px;
+  border: 0;
+  background: #1F5F52;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(31, 95, 82, 0.22);
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+
+.console-google-btn:hover {
+  background: #16483E;
+}
+
+.console-google-btn:active {
+  transform: translateY(1px);
+}
+
+.console-google-g {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 系統註冊表雙欄卡片網格 */
+.console-app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.console-app-card {
+  background: #FFFFFF;
+  border: 1px solid #E3DFD3;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 1px 2px rgba(24, 32, 26, 0.04);
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.console-app-card:hover {
+  border-color: #CFCAB9;
+  box-shadow: 0 6px 20px rgba(24, 32, 26, 0.06);
+}
+
+/* 離線橫幅與 PWA 更新通知 */
+.console-offline-bar {
+  background: #FFF4DC;
+  color: #8A5A00;
+  border-bottom: 1px solid #F0D9A3;
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.console-pwa-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1300;
+  background: #1E2420;
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+.console-pwa-toast-btn {
+  border: 0;
+  background: #2C8A76;
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* RWD 斷點：平板與手機 (< 960px) */
+@media (max-width: 959px) {
+  .console-shell {
+    flex-direction: column;
+  }
+
+  .console-sidebar {
+    display: none;
+  }
+
+  .console-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #E3DFD3;
+    position: sticky;
+    top: 0;
+    z-index: 900;
+  }
+
+  .console-main {
+    padding: 16px 14px calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .console-bottom-nav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid #E3DFD3;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .console-bottom-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    color: #707870;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 10px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .console-bottom-tab.is-active {
+    color: #1F5F52;
+    background: #E8F2EE;
+  }
+
+  .console-pwa-toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .console-app-grid {
+    grid-template-columns: 1fr;
+  }
+}

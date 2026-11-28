@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_APPS,
   LtpsAccountManager,
@@ -8,8 +8,69 @@ import {
   type AppDefinition,
 } from '../../packages/sdk/src';
 import { accountsDb, auth, functions, isFirebaseConfigured } from './firebase';
+import { usePWAInstall } from './hooks/usePWAInstall';
+import { IosInstallGuideModal, OfflineBanner, PwaUpdatePrompt } from './components/PwaBanners';
+import './console.css';
 
 type HubTab = 'accounts' | 'apps' | 'logs';
+
+function ShieldIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 2.5L20 5.8V11.4C20 16.6 16.6 20.6 12 22C7.4 20.6 4 16.6 4 11.4V5.8L12 2.5Z"
+        stroke="#F5F3EE"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+        fill="rgba(233,241,238,0.16)"
+      />
+      <circle cx="12" cy="10" r="2.2" fill="#F5F3EE" />
+      <path d="M8.4 16.2C9 14.1 10.3 13.1 12 13.1C13.7 13.1 15 14.1 15.6 16.2" stroke="#F5F3EE" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function NavIcon({ kind }: { kind: HubTab }) {
+  if (kind === 'accounts') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    );
+  }
+  if (kind === 'apps') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="8" y1="13" x2="16" y2="13" />
+      <line x1="8" y1="17" x2="13" y2="17" />
+    </svg>
+  );
+}
+
+function GoogleLogoSvg() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.14-4.06 1.14-3.12 0-5.77-2.11-6.72-4.96H1.29v3.09A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.55.38-2.27V6.64H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.36l3.99-3.09z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.64l3.99 3.09c.95-2.85 3.6-4.96 6.72-4.96z" />
+    </svg>
+  );
+}
 
 function AppRegistryPanel() {
   const { client } = useLtpsAuth();
@@ -17,6 +78,7 @@ function AppRegistryPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
 
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
@@ -71,6 +133,7 @@ function AppRegistryPanel() {
       setNewTargetProjectId('');
       setNewUrl('');
       setNewDesc('');
+      setShowForm(false);
       setSuccess('已註冊新系統！現在可直接在帳號管理中為教職員指派此系統權限。');
       await loadApps();
     } catch (err) {
@@ -84,153 +147,223 @@ function AppRegistryPanel() {
     <div className="ltps-ah-root">
       <div className="ltps-ah-header">
         <div>
-          <h2 className="ltps-ah-title">校務系統註冊表</h2>
+          <h1 className="ltps-ah-title">校務系統註冊表</h1>
           <p className="ltps-ah-subtitle">
-            未來開發新系統時，只要在此註冊系統代碼（appId）與目標 Firebase 專案 ID，即可透過 @ltps/account-sdk 跨專案單一登入。
+            註冊新系統代碼（appId）與目標 Firebase 專案 ID 後，前端引入 @ltps/account-sdk 即可實現跨專案單一登入。
           </p>
+        </div>
+        <div className="ltps-ah-actions">
+          <button
+            type="button"
+            className="ltps-ah-btn ltps-ah-btn-primary"
+            onClick={() => setShowForm((v) => !v)}
+          >
+            {showForm ? '收合表單' : '＋ 註冊新校務系統'}
+          </button>
         </div>
       </div>
 
       {error && <div className="ltps-ah-banner ltps-ah-banner-error">⚠ {error}</div>}
       {success && <div className="ltps-ah-banner ltps-ah-banner-ok">✓ {success}</div>}
 
-      <div className="ltps-ah-card" style={{ padding: 16 }}>
-        <h3 style={{ margin: '0 0 12px', fontSize: 14 }}>快速註冊新校務系統</h3>
-        <form onSubmit={(e) => void handleRegisterApp(e)}>
-          <div className="ltps-ah-form-grid">
-            <div>
-              <label className="ltps-ah-label">系統代碼（appId，小寫英數）</label>
-              <input className="ltps-ah-input" required placeholder="例如：music" value={newId} onChange={(e) => setNewId(e.target.value)} />
+      {showForm && (
+        <div className="ltps-ah-card" style={{ padding: 18 }}>
+          <h2 style={{ margin: '0 0 14px', fontSize: 15 }}>新增校務系統</h2>
+          <form onSubmit={(e) => void handleRegisterApp(e)}>
+            <div className="ltps-ah-form-grid">
+              <div>
+                <label className="ltps-ah-label">系統代碼（appId，小寫英數）</label>
+                <input className="ltps-ah-input" required placeholder="例如：music" value={newId} onChange={(e) => setNewId(e.target.value)} />
+              </div>
+              <div>
+                <label className="ltps-ah-label">系統全名</label>
+                <input className="ltps-ah-input" required placeholder="例如：音樂班排課系統" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              </div>
+              <div>
+                <label className="ltps-ah-label">系統簡稱</label>
+                <input className="ltps-ah-input" placeholder="例如：音樂排課" value={newShortName} onChange={(e) => setNewShortName(e.target.value)} />
+              </div>
+              <div>
+                <label className="ltps-ah-label">目標 Firebase 專案 ID</label>
+                <input className="ltps-ah-input" required placeholder="例如：music-scheduling" value={newTargetProjectId} onChange={(e) => setNewTargetProjectId(e.target.value)} />
+              </div>
+              <div>
+                <label className="ltps-ah-label">系統網址（選填）</label>
+                <input className="ltps-ah-input" placeholder="https://..." value={newUrl} onChange={(e) => setNewUrl(e.target.value)} />
+              </div>
             </div>
-            <div>
-              <label className="ltps-ah-label">系統全名</label>
-              <input className="ltps-ah-input" required placeholder="例如：音樂班排課系統" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <div style={{ marginBottom: 14 }}>
+              <label className="ltps-ah-label">系統說明（選填）</label>
+              <input className="ltps-ah-input" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
             </div>
-            <div>
-              <label className="ltps-ah-label">系統簡稱</label>
-              <input className="ltps-ah-input" placeholder="例如：音樂排課" value={newShortName} onChange={(e) => setNewShortName(e.target.value)} />
+            <div className="ltps-ah-actions" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="ltps-ah-btn" onClick={() => setShowForm(false)}>取消</button>
+              <button type="submit" className="ltps-ah-btn ltps-ah-btn-primary" disabled={saving}>
+                {saving ? '註冊中…' : '確認註冊'}
+              </button>
             </div>
-            <div>
-              <label className="ltps-ah-label">目標 Firebase 專案 ID</label>
-              <input className="ltps-ah-input" required placeholder="例如：music-scheduling" value={newTargetProjectId} onChange={(e) => setNewTargetProjectId(e.target.value)} />
-            </div>
-            <div>
-              <label className="ltps-ah-label">系統網址（選填）</label>
-              <input className="ltps-ah-input" placeholder="https://..." value={newUrl} onChange={(e) => setNewUrl(e.target.value)} />
-            </div>
-          </div>
-          <div style={{ marginBottom: 12 }}>
-            <label className="ltps-ah-label">說明（選填）</label>
-            <input className="ltps-ah-input" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
-          </div>
-          <button type="submit" className="ltps-ah-btn ltps-ah-btn-primary" disabled={saving}>
-            {saving ? '註冊中…' : '註冊系統'}
-          </button>
-        </form>
-      </div>
+          </form>
+        </div>
+      )}
 
       {loading ? (
-        <div className="ltps-ah-card ltps-ah-empty">載入中…</div>
+        <div className="ltps-ah-card ltps-ah-empty">載入系統註冊表中…</div>
       ) : (
-        apps.map((a) => (
-          <div key={a.id} className="ltps-ah-card" style={{ padding: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-              <div>
-                <strong style={{ fontSize: 15 }}>{a.name}</strong>{' '}
-                <span className="ltps-ah-badge ltps-ah-badge-neutral">{a.id}</span>
-                {a.description && (
-                  <div style={{ fontSize: 12.5, color: 'var(--ltps-ah-ink-muted)', marginTop: 4 }}>{a.description}</div>
+        <div className="console-app-grid">
+          {apps.map((a) => (
+            <article key={a.id} className="console-app-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                <div>
+                  <div style={{ fontSize: 15.5, fontWeight: 700, color: '#1E2420' }}>{a.name}</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                    <span className="ltps-ah-badge ltps-ah-badge-neutral">appId: {a.id}</span>
+                    {a.targetProjectId && (
+                      <span className="ltps-ah-badge ltps-ah-badge-super">專案: {a.targetProjectId}</span>
+                    )}
+                  </div>
+                </div>
+                {a.url && (
+                  <a className="ltps-ah-btn ltps-ah-btn-sm" href={a.url} target="_blank" rel="noreferrer">
+                    開啟 ↗
+                  </a>
                 )}
               </div>
-              {a.url && (
-                <a className="ltps-ah-btn ltps-ah-btn-sm" href={a.url} target="_blank" rel="noreferrer">
-                  開啟系統 ↗
-                </a>
+
+              {a.description && (
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ltps-ah-ink-muted)', lineHeight: 1.6 }}>
+                  {a.description}
+                </p>
               )}
-            </div>
-            <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {a.roles.map((r) => (
-                <span key={r.key} className="ltps-ah-badge ltps-ah-badge-accent">
-                  角色：{r.label} ({r.key}/{r.shortCode})
-                </span>
-              ))}
-              {a.modules.length > 0 && (
-                <span className="ltps-ah-badge ltps-ah-badge-neutral">
-                  含 {a.modules.length} 個細部模組
-                </span>
-              )}
-            </div>
-          </div>
-        ))
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 6, borderTop: '1px solid #EEEBE2' }}>
+                {a.roles.map((r) => (
+                  <span key={r.key} className="ltps-ah-badge ltps-ah-badge-accent">
+                    {r.label} ({r.key})
+                  </span>
+                ))}
+                {a.modules.length > 0 && (
+                  <span className="ltps-ah-badge ltps-ah-badge-neutral">
+                    {a.modules.length} 個細部模組
+                  </span>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
       )}
     </div>
   );
 }
+
+const LOG_ACTION_LABELS: Record<string, { label: string; tone: string }> = {
+  create: { label: '建立帳號', tone: 'ltps-ah-badge-accent' },
+  'attach-app': { label: '開通系統權限', tone: 'ltps-ah-badge-accent' },
+  update: { label: '更新資料／權限', tone: 'ltps-ah-badge-neutral' },
+  'app-disable': { label: '單系統停權', tone: 'ltps-ah-badge-warn' },
+  'app-reactivate': { label: '單系統復權', tone: 'ltps-ah-badge-accent' },
+  'global-disable': { label: '全校停用', tone: 'ltps-ah-badge-danger' },
+  'global-reactivate': { label: '全校復用', tone: 'ltps-ah-badge-accent' },
+  'grant-super-admin': { label: '授予校級超管', tone: 'ltps-ah-badge-super' },
+  'revoke-super-admin': { label: '移除校級超管', tone: 'ltps-ah-badge-warn' },
+  'import-create': { label: '批次匯入建帳', tone: 'ltps-ah-badge-accent' },
+  'import-attach-app': { label: '批次匯入開通', tone: 'ltps-ah-badge-accent' },
+  'upsert-app': { label: '更新系統註冊表', tone: 'ltps-ah-badge-super' },
+};
 
 function AuditLogsPanel({ appId }: { appId?: string | null }) {
   const { client } = useLtpsAuth();
   const [logs, setLogs] = useState<AccountLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [scopeFilter, setScopeFilter] = useState<'all' | 'global' | 'app'>('all');
 
   useEffect(() => {
     if (!client) return;
     setLoading(true);
     client
-      .listLogs({ appId: appId || null, limit: 80 })
+      .listLogs({ appId: appId || null, limit: 100 })
       .then((res) => setLogs(res.logs))
       .catch((e) => setError(e instanceof Error ? e.message : '無法讀取稽核紀錄'))
       .finally(() => setLoading(false));
   }, [client, appId]);
 
-  const actionLabel: Record<string, string> = {
-    create: '建立帳號',
-    'attach-app': '開通系統權限',
-    update: '更新資料／權限',
-    'app-disable': '單系統停權',
-    'app-reactivate': '單系統復權',
-    'global-disable': '全校停用',
-    'global-reactivate': '全校復用',
-    'grant-super-admin': '授予校級超管',
-    'revoke-super-admin': '移除校級超管',
-    'import-create': '批次匯入建帳',
-    'import-attach-app': '批次匯入開通',
-    'upsert-app': '更新系統註冊表',
-  };
+  const filteredLogs = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return logs.filter((log) => {
+      if (scopeFilter === 'global' && log.scope !== 'global') return false;
+      if (scopeFilter === 'app' && !log.scope.startsWith('app:')) return false;
+      if (!q) return true;
+      const label = LOG_ACTION_LABELS[log.action]?.label || log.action;
+      return (
+        label.toLowerCase().includes(q)
+        || (log.targetEmail || '').toLowerCase().includes(q)
+        || (log.actorEmail || '').toLowerCase().includes(q)
+        || log.scope.toLowerCase().includes(q)
+      );
+    });
+  }, [logs, query, scopeFilter]);
 
   return (
     <div className="ltps-ah-root">
       <div className="ltps-ah-header">
         <div>
-          <h2 className="ltps-ah-title">{appId ? `稽核紀錄（${appId}）` : '全校帳號異動稽核紀錄'}</h2>
-          <p className="ltps-ah-subtitle">保留最近 80 筆新增、權限變更、停權與系統註冊紀錄。</p>
+          <h1 className="ltps-ah-title">{appId ? `稽核紀錄（${appId}）` : '跨系統帳號異動稽核紀錄'}</h1>
+          <p className="ltps-ah-subtitle">保留最近 100 筆建帳、權限調整、停權與系統註冊操作軌跡。</p>
         </div>
       </div>
+
+      <div className="ltps-ah-toolbar">
+        <input
+          type="search"
+          aria-label="搜尋目標帳號、操作者或動作"
+          className="ltps-ah-input ltps-ah-search"
+          placeholder="搜尋目標 Email、操作者或動作類型…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <div className="ltps-ah-filter-group">
+          {([
+            ['all', '全部範圍'],
+            ['global', '全校層級'],
+            ['app', '單一系統'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`ltps-ah-chip${scopeFilter === key ? ' is-active' : ''}`}
+              onClick={() => setScopeFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {error && <div className="ltps-ah-banner ltps-ah-banner-error">⚠ {error}</div>}
       {loading ? (
         <div className="ltps-ah-card ltps-ah-empty">載入稽核紀錄中…</div>
-      ) : logs.length === 0 ? (
-        <div className="ltps-ah-card ltps-ah-empty">尚無異動紀錄。</div>
+      ) : filteredLogs.length === 0 ? (
+        <div className="ltps-ah-card ltps-ah-empty">尚無符合條件的異動紀錄。</div>
       ) : (
         <div className="ltps-ah-card">
-          {logs.map((log) => (
-            <div key={log.id} className="ltps-ah-row">
-              <div className="ltps-ah-row-main">
-                <div>
-                  <span className="ltps-ah-badge ltps-ah-badge-accent" style={{ marginRight: 8 }}>
-                    {actionLabel[log.action] || log.action}
-                  </span>
-                  <span className="ltps-ah-badge ltps-ah-badge-neutral" style={{ marginRight: 8 }}>
-                    {log.scope}
-                  </span>
-                  <strong style={{ fontSize: 13 }}>{log.targetEmail || '系統設定'}</strong>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--ltps-ah-ink-muted)' }}>
-                  操作者：{log.actorEmail || log.actorUid} · {new Date(log.createdAt).toLocaleString('zh-TW')}
+          {filteredLogs.map((log) => {
+            const meta = LOG_ACTION_LABELS[log.action] || { label: log.action, tone: 'ltps-ah-badge-neutral' };
+            return (
+              <div key={log.id} className="ltps-ah-row">
+                <div className="ltps-ah-row-main">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                    <span className={`ltps-ah-badge ${meta.tone}`}>{meta.label}</span>
+                    <span className="ltps-ah-badge ltps-ah-badge-neutral">{log.scope}</span>
+                    <strong style={{ fontSize: 13.5 }}>{log.targetEmail || '系統設定'}</strong>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--ltps-ah-ink-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                    操作者：{log.actorEmail || log.actorUid} · {new Date(log.createdAt).toLocaleString('zh-TW')}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -241,38 +374,82 @@ function HubShell() {
   const { user, account, loading, error, isSuperAdmin, loginWithGoogle, logout } = useLtpsAuth();
   const [tab, setTab] = useState<HubTab>('accounts');
   const [selectedAppId, setSelectedAppId] = useState<string>('finance');
+  const [showIosGuide, setShowIosGuide] = useState(false);
+
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const canPromptInstall = !isInstalled && (isInstallable || isIOS);
+
+  const handleInstallClick = () => {
+    if (isInstallable) {
+      void install();
+    } else if (isIOS) {
+      setShowIosGuide(true);
+    }
+  };
 
   if (loading) {
-    return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#767D76' }}>正在驗證校級帳號…</div>;
+    return (
+      <div className="console-login-page">
+        <div className="console-login-card" style={{ padding: '40px 24px' }}>
+          <div className="console-login-shield">
+            <ShieldIcon size={30} />
+          </div>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#707870' }}>正在驗證校級帳號權限…</div>
+        </div>
+      </div>
+    );
   }
 
   if (!user) {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20 }}>
-        <div className="ltps-ah-card" style={{ width: 'min(420px, 100%)', padding: 28 }}>
-          <h1 style={{ margin: '0 0 8px', fontSize: 20, textAlign: 'center' }}>利澤國小校級帳號管理中心</h1>
-          <p style={{ margin: '0 0 22px', fontSize: 13, color: '#767D76', textAlign: 'center', lineHeight: 1.6 }}>
-            統一管理校務系統教職員帳號與跨系統存取權限
-          </p>
-          {!isFirebaseConfigured ? (
-            <div className="ltps-ah-banner ltps-ah-banner-error">
-              尚未設定 Firebase 環境變數，請複製 <code>console/.env.example</code> 為 <code>.env</code> 並填入設定值。
+      <>
+        <OfflineBanner />
+        <div className="console-login-page">
+          <div className="console-login-card">
+            <div className="console-login-shield">
+              <ShieldIcon size={30} />
             </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="ltps-ah-btn ltps-ah-btn-primary"
-                style={{ width: '100%', padding: '12px 16px' }}
-                onClick={() => void loginWithGoogle().catch(() => {})}
-              >
-                使用 Google 帳號登入
-              </button>
-              {error && <div className="ltps-ah-banner ltps-ah-banner-error" style={{ marginTop: 12 }}>⚠ {error}</div>}
-            </>
-          )}
+            <h1 style={{ margin: '0 0 8px', fontSize: 21, fontWeight: 700, letterSpacing: '-0.015em', color: '#1E2420' }}>
+              利澤國小校級帳號管理中心
+            </h1>
+            <p style={{ margin: '0 0 26px', fontSize: 13.5, color: '#707870', lineHeight: 1.65 }}>
+              跨校務系統統一 Google 單一登入、雙層管理員分權與安全稽核平台
+            </p>
+            {!isFirebaseConfigured ? (
+              <div className="ltps-ah-banner ltps-ah-banner-error" style={{ textAlign: 'left' }}>
+                尚未設定 Firebase 環境變數，請複製 <code>console/.env.example</code> 為 <code>.env</code> 並填入設定值。
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="console-google-btn"
+                  onClick={() => void loginWithGoogle().catch(() => {})}
+                >
+                  <span className="console-google-g">
+                    <GoogleLogoSvg />
+                  </span>
+                  使用 Google 帳號登入
+                </button>
+                {error && (
+                  <div className="ltps-ah-banner ltps-ah-banner-error" style={{ marginTop: 14, textAlign: 'left' }}>
+                    ⚠ {error}
+                  </div>
+                )}
+              </>
+            )}
+
+            {canPromptInstall && (
+              <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #EEEBE2' }}>
+                <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={handleInstallClick}>
+                  安裝至桌面／主畫面（PWA）
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+        <IosInstallGuideModal open={showIosGuide} onClose={() => setShowIosGuide(false)} />
+      </>
     );
   }
 
@@ -281,78 +458,192 @@ function HubShell() {
     .map(([aid]) => aid);
 
   const effectiveAppId = adminAppIds.includes(selectedAppId) ? selectedAppId : adminAppIds[0];
+  const displayName = account?.name || user.displayName || user.email || '教職員';
+  const avatarInitial = displayName.trim().slice(0, 1).toUpperCase();
+
+  const navItems: { key: HubTab; label: string; shortLabel: string }[] = [
+    { key: 'accounts', label: '全校教職員與權限', shortLabel: '人員權限' },
+    { key: 'apps', label: '系統註冊表管理', shortLabel: '系統註冊' },
+    { key: 'logs', label: '跨系統稽核紀錄', shortLabel: '稽核紀錄' },
+  ];
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F5F3EE' }}>
-      <header style={{ background: '#FFFFFF', borderBottom: '1px solid #E3DFD3', padding: '12px 20px' }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <strong style={{ fontSize: 16, color: '#1F5F52' }}>利澤國小｜校級帳號管理中心</strong>
-            {isSuperAdmin && <span className="ltps-ah-badge ltps-ah-badge-super">校級超級管理員</span>}
+    <div className="console-shell">
+      {/* 桌面端固定側邊欄 */}
+      <aside className="console-sidebar" aria-label="主導覽列">
+        <div className="console-brand">
+          <span className="console-brand-mark">
+            <ShieldIcon size={20} />
+          </span>
+          <div>
+            <div className="console-brand-title">利澤國小帳號中心</div>
+            <div className="console-brand-sub">LTPS Account Hub</div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 13, color: '#454B45' }}>
-              {account?.name || user.displayName}（{user.email}）
+        </div>
+
+        <nav className="console-nav">
+          {isSuperAdmin ? (
+            navItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`console-nav-item${tab === item.key ? ' is-active' : ''}`}
+                onClick={() => setTab(item.key)}
+              >
+                <NavIcon kind={item.key} />
+                <span>{item.label}</span>
+              </button>
+            ))
+          ) : adminAppIds.length > 0 ? (
+            adminAppIds.map((aid) => (
+              <button
+                key={aid}
+                type="button"
+                className={`console-nav-item${effectiveAppId === aid ? ' is-active' : ''}`}
+                onClick={() => setSelectedAppId(aid)}
+              >
+                <NavIcon kind="accounts" />
+                <span>{DEFAULT_APPS[aid]?.shortName || aid} 管理</span>
+              </button>
+            ))
+          ) : (
+            <div style={{ padding: '8px 12px', fontSize: 12.5, color: '#707870' }}>個人校務權限檢視</div>
+          )}
+        </nav>
+
+        <div className="console-sidebar-footer">
+          {canPromptInstall && (
+            <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={handleInstallClick}>
+              ＋ 安裝成桌面 App
+            </button>
+          )}
+          <div className="console-user-box">
+            <span className="console-user-avatar">
+              {user.photoURL ? (
+                <img src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+              ) : (
+                avatarInitial
+              )}
             </span>
+            <div className="console-user-meta">
+              <div className="console-user-name">{displayName}</div>
+              <div className="console-user-email">{user.email}</div>
+            </div>
+          </div>
+          {isSuperAdmin && (
+            <span className="ltps-ah-badge ltps-ah-badge-super" style={{ alignSelf: 'flex-start' }}>
+              校級超級管理員
+            </span>
+          )}
+          <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={() => void logout()}>
+            登出帳號
+          </button>
+        </div>
+      </aside>
+
+      {/* 主內容區 + 行動端頂部列 */}
+      <div className="console-content-wrap">
+        <OfflineBanner />
+        <header className="console-mobile-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+            <span className="console-brand-mark" style={{ width: 32, height: 32, borderRadius: 8 }}>
+              <ShieldIcon size={17} />
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 14.5, fontWeight: 700, color: '#1E2420', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                利澤帳號中心
+              </div>
+              <div style={{ fontSize: 11, color: '#707870', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {displayName}
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            {canPromptInstall && (
+              <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={handleInstallClick}>
+                安裝
+              </button>
+            )}
             <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={() => void logout()}>
               登出
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main style={{ maxWidth: 1120, margin: '0 auto', padding: '20px 16px 48px' }}>
-        {isSuperAdmin ? (
-          <>
-            <div className="ltps-ah-filter-group" style={{ marginBottom: 18 }}>
-              <button type="button" className={`ltps-ah-chip${tab === 'accounts' ? ' is-active' : ''}`} onClick={() => setTab('accounts')}>
-                全校教職員與權限
-              </button>
-              <button type="button" className={`ltps-ah-chip${tab === 'apps' ? ' is-active' : ''}`} onClick={() => setTab('apps')}>
-                系統註冊表管理
-              </button>
-              <button type="button" className={`ltps-ah-chip${tab === 'logs' ? ' is-active' : ''}`} onClick={() => setTab('logs')}>
-                跨系統稽核紀錄
-              </button>
+        <main className="console-main">
+          {isSuperAdmin ? (
+            <>
+              {tab === 'accounts' && <LtpsAccountManager mode="hub" functions={functions} currentUid={user.uid} />}
+              {tab === 'apps' && <AppRegistryPanel />}
+              {tab === 'logs' && <AuditLogsPanel />}
+            </>
+          ) : adminAppIds.length > 0 && effectiveAppId ? (
+            <>
+              {adminAppIds.length > 1 && (
+                <div className="ltps-ah-dept-bar">
+                  {adminAppIds.map((aid) => (
+                    <button
+                      key={aid}
+                      type="button"
+                      className={`ltps-ah-chip${effectiveAppId === aid ? ' is-active' : ''}`}
+                      onClick={() => setSelectedAppId(aid)}
+                    >
+                      {DEFAULT_APPS[aid]?.shortName || aid}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <LtpsAccountManager mode="app" appId={effectiveAppId} functions={functions} currentUid={user.uid} />
+            </>
+          ) : (
+            <div className="ltps-ah-card" style={{ padding: 24 }}>
+              <h1 className="ltps-ah-title" style={{ marginBottom: 8 }}>我的校務系統權限</h1>
+              <p className="ltps-ah-subtitle" style={{ marginBottom: 18 }}>
+                您的帳號目前為一般教職員使用身分，以下為已開通之校務系統：
+              </p>
+              <div className="console-app-grid">
+                {Object.entries(account?.apps || {})
+                  .filter(([, access]) => access.status === 'active')
+                  .map(([aid, access]) => {
+                    const def = DEFAULT_APPS[aid];
+                    return (
+                      <div key={aid} className="console-app-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <strong>{def?.name || aid}</strong>
+                          <span className="ltps-ah-badge ltps-ah-badge-accent">{access.role}</span>
+                        </div>
+                        {def?.url && (
+                          <a className="ltps-ah-btn ltps-ah-btn-sm" href={def.url} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
+                            開啟系統 ↗
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
             </div>
-            {tab === 'accounts' && <LtpsAccountManager mode="hub" functions={functions} currentUid={user.uid} />}
-            {tab === 'apps' && <AppRegistryPanel />}
-            {tab === 'logs' && <AuditLogsPanel />}
-          </>
-        ) : adminAppIds.length > 0 && effectiveAppId ? (
-          <>
-            <div className="ltps-ah-filter-group" style={{ marginBottom: 16 }}>
-              {adminAppIds.map((aid) => (
-                <button
-                  key={aid}
-                  type="button"
-                  className={`ltps-ah-chip${effectiveAppId === aid ? ' is-active' : ''}`}
-                  onClick={() => setSelectedAppId(aid)}
-                >
-                  管理：{DEFAULT_APPS[aid]?.shortName || aid}
-                </button>
-              ))}
-            </div>
-            <LtpsAccountManager mode="app" appId={effectiveAppId} functions={functions} currentUid={user.uid} />
-          </>
-        ) : (
-          <div className="ltps-ah-card" style={{ padding: 24 }}>
-            <h2 className="ltps-ah-title" style={{ marginBottom: 8 }}>我的校務系統權限</h2>
-            <p className="ltps-ah-subtitle" style={{ marginBottom: 16 }}>
-              您的帳號目前為一般使用身分（無管理員權限），以下為已開通之校務系統：
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {Object.entries(account?.apps || {})
-                .filter(([, access]) => access.status === 'active')
-                .map(([aid, access]) => (
-                  <span key={aid} className="ltps-ah-badge ltps-ah-badge-accent">
-                    {DEFAULT_APPS[aid]?.name || aid}（{access.role}）
-                  </span>
-                ))}
-            </div>
-          </div>
+          )}
+        </main>
+
+        {/* 行動端底部導航列 */}
+        {isSuperAdmin && (
+          <nav className="console-bottom-nav" aria-label="行動端主導覽">
+            {navItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`console-bottom-tab${tab === item.key ? ' is-active' : ''}`}
+                onClick={() => setTab(item.key)}
+              >
+                <NavIcon kind={item.key} />
+                <span>{item.shortLabel}</span>
+              </button>
+            ))}
+          </nav>
         )}
-      </main>
+      </div>
+
+      <IosInstallGuideModal open={showIosGuide} onClose={() => setShowIosGuide(false)} />
     </div>
   );
 }
@@ -360,6 +651,7 @@ function HubShell() {
 export default function App() {
   return (
     <LtpsAuthProvider auth={auth} functions={functions} accountsDb={accountsDb} isConfigured={isFirebaseConfigured}>
+      <PwaUpdatePrompt />
       <HubShell />
     </LtpsAuthProvider>
   );

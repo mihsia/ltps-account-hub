@@ -45,3 +45,22 @@ npm run init:apps
 npm run migrate:finance:dry-run
 npm run migrate:finance
 ```
+
+---
+
+## Cloudflare Workers Static Assets 部署（含 RWD ＋ PWA）
+
+專案根目錄已內建 `wrangler.jsonc`（指向 `./console/dist` SPA 靜態資源）與 `console/public/_headers`（含 `Cross-Origin-Opener-Policy: same-origin-allow-popups` 支援 Google 彈窗登入）：
+
+1. 在 Cloudflare Dashboard → **Workers & Pages** → `ltps-account-hub` → **Settings → Build**：
+   - **Build command**：`npm run build`
+   - **Deploy command**：`npx wrangler deploy`
+   - **Build variables**（新增以下 6 組）：
+     - `VITE_FIREBASE_API_KEY`
+     - `VITE_FIREBASE_AUTH_DOMAIN`
+     - `VITE_FIREBASE_PROJECT_ID`
+     - `VITE_FIREBASE_STORAGE_BUCKET`
+     - `VITE_FIREBASE_MESSAGING_SENDER_ID`
+     - `VITE_FIREBASE_APP_ID`
+2. 部署取得 Cloudflare 網址（例如 `ltps-account-hub.<subdomain>.workers.dev` 或自訂網域）後，到 **Firebase Console → `ltps-account-hub` → Authentication → Settings → Authorized domains** 加入該網域即可使用 Google 登入與 PWA 安裝。
+

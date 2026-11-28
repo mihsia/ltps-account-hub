@@ -146,6 +146,15 @@ describe('LtpsAccountManager 元件', () => {
     await act(async () => {
       globalDisableBtn!.click();
     });
+    expect(client.setGlobalStatus).not.toHaveBeenCalled();
+
+    const confirmBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === '確認全校停用',
+    );
+    expect(confirmBtn).toBeTruthy();
+    await act(async () => {
+      confirmBtn!.click();
+    });
     expect(client.setGlobalStatus).toHaveBeenCalledWith({
       uid: 'user-2',
       status: 'disabled',
