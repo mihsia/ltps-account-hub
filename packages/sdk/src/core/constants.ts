@@ -66,10 +66,10 @@ export const DEFAULT_APPS: Record<string, AppDefinition> = {
   },
   patrol: {
     id: 'patrol',
-    name: '校園巡堂助手',
+    name: '校園即時巡堂系統',
     shortName: '校園巡堂',
     description: '課表管理、日常巡堂紀錄、缺曠與校園事件通報',
-    url: '',
+    url: 'https://campus-patrol.mihsia.workers.dev',
     targetProjectId: 'ltps-finance-budget',
     accountViewerModules: [],
     roles: [

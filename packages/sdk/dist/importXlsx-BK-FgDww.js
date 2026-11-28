@@ -60,10 +60,10 @@ const j = "ltps-account-hub", G = "(default)", x = "https://ltps-account-hub.web
   },
   patrol: {
     id: "patrol",
-    name: "校園巡堂助手",
+    name: "校園即時巡堂系統",
     shortName: "校園巡堂",
     description: "課表管理、日常巡堂紀錄、缺曠與校園事件通報",
-    url: "",
+    url: "https://campus-patrol.mihsia.workers.dev",
     targetProjectId: "ltps-finance-budget",
     accountViewerModules: [],
     roles: [
@@ -252,7 +252,7 @@ async function U({
     throw l;
   }
 }
-async function C({
+async function v({
   auth: e,
   email: t,
   password: s,
@@ -279,7 +279,7 @@ async function C({
     }
   return u;
 }
-function R(e) {
+function C(e) {
   const t = (s) => {
     const r = _(e, s);
     return async (o) => (await r(o)).data;
@@ -300,7 +300,7 @@ function R(e) {
     listLogs: (s = {}) => t("accounts_listLogs")(s)
   };
 }
-const v = ["姓名", "帳號", "處室", "職稱", "權限", "負責模組"], N = {
+const R = ["姓名", "帳號", "處室", "職稱", "權限", "負責模組"], N = {
   姓名: "name",
   帳號: "account",
   Email: "account",
@@ -368,12 +368,12 @@ export {
   T as G,
   j as H,
   E as V,
-  v as a,
+  R as a,
   k as b,
   x as c,
   V as d,
-  C as e,
-  R as f,
+  v as e,
+  C as f,
   D as g,
   M as h,
   $ as i,
