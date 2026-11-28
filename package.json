@@ -49,7 +49,9 @@
     "typecheck": "tsc --noEmit -p packages/sdk/tsconfig.json && tsc --noEmit -p console/tsconfig.json",
     "init:apps": "node scripts/init-apps-registry.mjs",
     "migrate:finance": "node scripts/migrate-from-finance.mjs",
-    "migrate:finance:dry-run": "node scripts/migrate-from-finance.mjs --dry-run"
+    "migrate:finance:dry-run": "node scripts/migrate-from-finance.mjs --dry-run",
+    "migrate:patrol": "node scripts/migrate-patrol-firestore.mjs",
+    "migrate:patrol:dry-run": "node scripts/migrate-patrol-firestore.mjs --dry-run"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
