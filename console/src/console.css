@@ -1,129 +1,116 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
   background: #F5F3EE;
-  color: #1E2420;
+  color: #1F2421;
   font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
-.console-shell {
+.console-mono {
+  font-family: 'Inter', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 整體外框：上方固定 Header ＋ 下方左側邊欄與主內容 */
+.console-app {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   background: #F5F3EE;
 }
 
-/* 桌面端左側固定側邊欄 */
-.console-sidebar {
-  width: 256px;
-  flex-shrink: 0;
-  background: #FAF8F4;
-  border-right: 1px solid #E3DFD3;
-  display: flex;
-  flex-direction: column;
-  padding: 20px 14px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
-}
-
-.console-brand {
+/* 頂部標題列（全寬，比照校務系統一致規格） */
+.console-topbar {
+  height: 60px;
+  padding: env(safe-area-inset-top, 0px) 20px 0;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E5E1D8;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 4px 8px 18px;
-  border-bottom: 1px solid #EAE6DC;
-  margin-bottom: 16px;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 900;
+}
+
+.console-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.console-menu-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  border: 1px solid #E3DFD3;
+  background: #FAF8F4;
+  color: #1F2421;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .console-brand-mark {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   background: #1F5F52;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(31, 95, 82, 0.25);
+  box-shadow: 0 2px 6px rgba(31, 95, 82, 0.22);
 }
 
-.console-brand-title {
-  font-size: 15px;
+.console-topbar-title {
+  font-size: 16px;
   font-weight: 700;
-  color: #1E2420;
-  line-height: 1.25;
+  color: #1F2421;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.console-brand-sub {
-  font-size: 11.5px;
-  color: #707870;
-  margin-top: 2px;
-}
-
-.console-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-}
-
-.console-nav-item {
+.console-topbar-right {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 0;
-  background: transparent;
-  color: #454B45;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
 }
 
-.console-nav-item:hover {
-  background: #EFECE3;
-  color: #1E2420;
-}
-
-.console-nav-item.is-active {
-  background: #E8F2EE;
-  color: #1F5F52;
-}
-
-.console-sidebar-footer {
-  border-top: 1px solid #EAE6DC;
-  padding-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.console-user-box {
+.console-topbar-user {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border-radius: 10px;
-  background: #FFFFFF;
-  border: 1px solid #E8E4D9;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: #FAF8F4;
+  border: 1px solid #E8E4DA;
 }
 
 .console-user-avatar {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: #1F5F52;
   color: #FFFFFF;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -138,54 +125,146 @@ body {
   object-fit: cover;
 }
 
-.console-user-meta {
-  min-width: 0;
+.console-user-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1F2421;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 下方雙欄主體 */
+.console-body {
   flex: 1;
+  display: flex;
+  min-width: 0;
 }
 
-.console-user-name {
-  font-size: 13px;
+/* 左側多彩圓角圖示側邊欄（對齊附圖三） */
+.console-sidebar {
+  width: 236px;
+  flex-shrink: 0;
+  background: #FAF8F4;
+  border-right: 1px solid #E5E1D8;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 60px;
+  height: calc(100vh - 60px);
+  height: calc(100dvh - 60px);
+}
+
+.console-sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 12px 14px;
+}
+
+.console-nav-group {
+  margin-bottom: 18px;
+}
+
+.console-nav-group:last-child {
+  margin-bottom: 0;
+}
+
+.console-nav-group-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8A877F;
+  padding: 0 10px 7px;
+  letter-spacing: 0.02em;
+}
+
+.console-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.console-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: #343A35;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.console-nav-item:hover:not(.is-active) {
+  background: #EFECE5;
+}
+
+.console-nav-item.is-active {
+  background: var(--nav-active-bg, #E6F2EE);
+  color: var(--nav-ink, #1E5C4B);
   font-weight: 700;
-  color: #1E2420;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.console-user-email {
-  font-size: 11px;
-  color: #707870;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.console-nav-chip {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--nav-soft, #E6F2EE);
+  color: var(--nav-ink, #1E5C4B);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-/* 行動端頂部吸頂列（桌面端隱藏） */
-.console-mobile-header {
+.console-nav-item.is-active .console-nav-chip {
+  background: var(--nav-ink, #1E5C4B);
+  color: #FFFFFF;
+}
+
+.console-sidebar-version {
+  padding: 13px 18px;
+  border-top: 1px solid #E8E4DA;
+  font-size: 12px;
+  color: #8A877F;
+  white-space: nowrap;
+}
+
+.console-drawer-backdrop {
   display: none;
 }
 
-/* 主內容區域 */
+/* 主內容區域（完整防水平溢位） */
 .console-content-wrap {
   flex: 1;
   min-width: 0;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
 }
 
 .console-main {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1060px;
   margin: 0 auto;
-  padding: 28px 28px 56px;
+  padding: 24px 24px 56px;
 }
 
-/* 行動端底部原生感導航列（桌面端隱藏） */
+/* 行動端底部導航列（桌面端隱藏） */
 .console-bottom-nav {
   display: none;
 }
 
-/* 登入頁（質感滿版卡片） */
+/* 登入頁 */
 .console-login-page {
   min-height: 100vh;
   min-height: 100dvh;
@@ -241,10 +320,6 @@ body {
   background: #16483E;
 }
 
-.console-google-btn:active {
-  transform: translateY(1px);
-}
-
 .console-google-g {
   width: 24px;
   height: 24px;
@@ -258,25 +333,418 @@ body {
 /* 系統註冊表雙欄卡片網格 */
 .console-app-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 14px;
 }
 
 .console-app-card {
   background: #FFFFFF;
   border: 1px solid #E3DFD3;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   box-shadow: 0 1px 2px rgba(24, 32, 26, 0.04);
-  transition: box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
-.console-app-card:hover {
-  border-color: #CFCAB9;
-  box-shadow: 0 6px 20px rgba(24, 32, 26, 0.06);
+/* 操作手冊與系統日誌共用版型（對齊附圖四） */
+.console-doc-page {
+  max-width: 880px;
+}
+
+.console-doc-header {
+  margin-bottom: 18px;
+}
+
+.console-doc-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1E5C4B;
+  margin-bottom: 4px;
+}
+
+.console-doc-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #1F2421;
+}
+
+.console-doc-subtitle {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #7C7A72;
+  line-height: 1.6;
+}
+
+.console-sync-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #EEF7F4;
+  border: 1px solid #CFE5DC;
+  color: #1E5C4B;
+  font-size: 13.5px;
+  line-height: 1.65;
+  margin-bottom: 18px;
+}
+
+.console-sync-banner.is-warn {
+  background: #FDF4E6;
+  border-color: #E9D1AE;
+  color: #8F5312;
+}
+
+.console-inline-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.console-toc-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  border-radius: 14px;
+  padding: 20px 22px;
+  max-width: 560px;
+  margin-bottom: 24px;
+}
+
+.console-toc-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1F2421;
+}
+
+.console-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.console-toc-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.console-toc-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #1E5C4B;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.console-toc-link:hover {
+  text-decoration: underline;
+}
+
+.console-admin-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #F6E8EC;
+  color: #8F2D47;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.console-manual-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.console-manual-section {
+  scroll-margin-top: 84px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #E5E1D8;
+}
+
+.console-manual-section:last-child {
+  border-bottom: 0;
+}
+
+.console-manual-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.console-manual-section-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1F2421;
+}
+
+.console-manual-p {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: #3A3F3B;
+}
+
+.console-manual-steps {
+  margin: 12px 0;
+  padding: 16px 20px 16px 38px;
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #3A3F3B;
+}
+
+.console-manual-table-wrap {
+  overflow-x: auto;
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+
+.console-manual-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.console-manual-table th {
+  background: #FAF9F5;
+  border-bottom: 1px solid #E5E1D8;
+  padding: 11px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5C615C;
+  white-space: nowrap;
+}
+
+.console-manual-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #F0ECE3;
+  color: #3A3F3B;
+  line-height: 1.65;
+  vertical-align: top;
+}
+
+.console-manual-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.console-manual-table td.is-strong {
+  font-weight: 700;
+  color: #1F2421;
+  white-space: nowrap;
+}
+
+.console-manual-tips {
+  background: #FAF9F5;
+  border: 1px solid #E5E1D8;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-top: 12px;
+}
+
+.console-manual-tips-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1E5C4B;
+  margin-bottom: 6px;
+}
+
+.console-manual-tips ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13.5px;
+  color: #5C615C;
+  line-height: 1.65;
+}
+
+/* 系統日誌專屬樣式（對齊附圖四） */
+.console-changelog-toolbar {
+  background: #FFFFFF;
+  border: 1px solid #E5E1D8;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.console-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: #F2EFE9;
+  border-radius: 12px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.console-segmented-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: #5C615C;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.console-segmented-btn:hover:not(.is-active) {
+  color: #1F2421;
+}
+
+.console-segmented-btn.is-active {
+  background: #1E5C4B;
+  color: #FFFFFF;
+}
+
+.console-changelog-search {
+  width: min(260px, 100%);
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+
+.console-changelog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.console-changelog-card {
+  border: 1px solid #E5E1D8;
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.console-changelog-badge-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.console-version-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 7px 14px;
+  border-radius: 11px;
+  background: #1E5C4B;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.console-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #E5E1D8;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #5C615C;
+  white-space: nowrap;
+}
+
+.console-changelog-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.console-changelog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #7C7A72;
+  margin-bottom: 6px;
+}
+
+.console-latest-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(30, 92, 75, 0.12);
+  color: #1E5C4B;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.console-changelog-heading {
+  margin: 0 0 8px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #1F2421;
+  line-height: 1.4;
+}
+
+.console-changelog-summary {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #3A3F3B;
+}
+
+.console-changelog-highlights {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #3A3F3B;
 }
 
 /* 離線橫幅與 PWA 更新通知 */
@@ -322,30 +790,60 @@ body {
 
 /* RWD 斷點：平板與手機 (< 960px) */
 @media (max-width: 959px) {
-  .console-shell {
-    flex-direction: column;
+  .console-topbar {
+    padding: env(safe-area-inset-top, 0px) 14px 0;
+    height: calc(56px + env(safe-area-inset-top, 0px));
   }
 
-  .console-sidebar {
+  .console-menu-btn {
+    display: inline-flex;
+  }
+
+  .console-topbar-user {
     display: none;
   }
 
-  .console-mobile-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid #E3DFD3;
-    position: sticky;
+  .console-sidebar {
+    position: fixed;
     top: 0;
-    z-index: 900;
+    left: 0;
+    bottom: 0;
+    height: 100dvh;
+    z-index: 1100;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.16);
+  }
+
+  .console-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .console-drawer-backdrop.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 26, 22, 0.42);
+    z-index: 1050;
   }
 
   .console-main {
     padding: 16px 14px calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .console-changelog-card {
+    flex-direction: column;
+    padding: 18px 16px;
+    gap: 12px;
+  }
+
+  .console-changelog-badge-col {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .console-changelog-search {
+    max-width: 100%;
   }
 
   .console-bottom-nav {
@@ -360,7 +858,7 @@ body {
     background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(12px);
     border-top: 1px solid #E3DFD3;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   .console-bottom-tab {
@@ -374,7 +872,7 @@ body {
     background: transparent;
     color: #707870;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
     cursor: pointer;
     border-radius: 10px;
@@ -392,5 +890,27 @@ body {
 
   .console-app-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* 列印／匯出 PDF 手冊樣式 */
+@media print {
+  .console-topbar,
+  .console-sidebar,
+  .console-bottom-nav,
+  .console-offline-bar,
+  .console-pwa-toast,
+  .no-print {
+    display: none !important;
+  }
+
+  .console-app,
+  .console-body,
+  .console-content-wrap,
+  .console-main {
+    display: block !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    max-width: 100% !important;
   }
 }

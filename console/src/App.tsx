@@ -10,9 +10,26 @@ import {
 import { accountsDb, auth, functions, isFirebaseConfigured } from './firebase';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { IosInstallGuideModal, OfflineBanner, PwaUpdatePrompt } from './components/PwaBanners';
+import { ManualView } from './components/ManualView';
+import { ChangelogView } from './components/ChangelogView';
+import { CURRENT_APP_DATE, CURRENT_APP_VERSION } from './data/changelog';
 import './console.css';
 
-type HubTab = 'accounts' | 'apps' | 'logs';
+type HubTab = 'accounts' | 'apps' | 'logs' | 'manual' | 'changelog';
+
+interface SidebarNavItem {
+  key: HubTab;
+  label: string;
+  shortLabel: string;
+  soft: string;
+  ink: string;
+  activeBg: string;
+}
+
+interface SidebarNavGroup {
+  label: string;
+  items: SidebarNavItem[];
+}
 
 function ShieldIcon({ size = 22 }: { size?: number }) {
   return (
@@ -33,7 +50,7 @@ function ShieldIcon({ size = 22 }: { size?: number }) {
 function NavIcon({ kind }: { kind: HubTab }) {
   if (kind === 'accounts') {
     return (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
         <circle cx="9" cy="7" r="4" />
         <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
@@ -43,7 +60,7 @@ function NavIcon({ kind }: { kind: HubTab }) {
   }
   if (kind === 'apps') {
     return (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="14" width="7" height="7" rx="1.5" />
@@ -51,12 +68,30 @@ function NavIcon({ kind }: { kind: HubTab }) {
       </svg>
     );
   }
+  if (kind === 'logs') {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="8" y1="13" x2="16" y2="13" />
+        <line x1="8" y1="17" x2="13" y2="17" />
+      </svg>
+    );
+  }
+  if (kind === 'manual') {
+    return (
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    );
+  }
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="8" y1="13" x2="16" y2="13" />
-      <line x1="8" y1="17" x2="13" y2="17" />
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l4 2" />
     </svg>
   );
 }
@@ -214,7 +249,7 @@ function AppRegistryPanel() {
             <article key={a.id} className="console-app-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                 <div>
-                  <div style={{ fontSize: 15.5, fontWeight: 700, color: '#1E2420' }}>{a.name}</div>
+                  <div style={{ fontSize: 15.5, fontWeight: 700, color: '#1F2421' }}>{a.name}</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                     <span className="ltps-ah-badge ltps-ah-badge-neutral">appId: {a.id}</span>
                     {a.targetProjectId && (
@@ -357,7 +392,7 @@ function AuditLogsPanel({ appId }: { appId?: string | null }) {
                     <span className="ltps-ah-badge ltps-ah-badge-neutral">{log.scope}</span>
                     <strong style={{ fontSize: 13.5 }}>{log.targetEmail || '系統設定'}</strong>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ltps-ah-ink-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                  <div className="console-mono" style={{ fontSize: 12, color: 'var(--ltps-ah-ink-muted)' }}>
                     操作者：{log.actorEmail || log.actorUid} · {new Date(log.createdAt).toLocaleString('zh-TW')}
                   </div>
                 </div>
@@ -374,6 +409,7 @@ function HubShell() {
   const { user, account, loading, error, isSuperAdmin, loginWithGoogle, logout } = useLtpsAuth();
   const [tab, setTab] = useState<HubTab>('accounts');
   const [selectedAppId, setSelectedAppId] = useState<string>('finance');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -385,6 +421,12 @@ function HubShell() {
     } else if (isIOS) {
       setShowIosGuide(true);
     }
+  };
+
+  const selectTab = (next: HubTab) => {
+    setTab(next);
+    setDrawerOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (loading) {
@@ -409,7 +451,7 @@ function HubShell() {
             <div className="console-login-shield">
               <ShieldIcon size={30} />
             </div>
-            <h1 style={{ margin: '0 0 8px', fontSize: 21, fontWeight: 700, letterSpacing: '-0.015em', color: '#1E2420' }}>
+            <h1 style={{ margin: '0 0 8px', fontSize: 21, fontWeight: 700, letterSpacing: '-0.015em', color: '#1F2421' }}>
               利澤國小校級帳號管理中心
             </h1>
             <p style={{ margin: '0 0 26px', fontSize: 13.5, color: '#707870', lineHeight: 1.65 }}>
@@ -461,63 +503,87 @@ function HubShell() {
   const displayName = account?.name || user.displayName || user.email || '教職員';
   const avatarInitial = displayName.trim().slice(0, 1).toUpperCase();
 
-  const navItems: { key: HubTab; label: string; shortLabel: string }[] = [
-    { key: 'accounts', label: '全校教職員與權限', shortLabel: '人員權限' },
-    { key: 'apps', label: '系統註冊表管理', shortLabel: '系統註冊' },
-    { key: 'logs', label: '跨系統稽核紀錄', shortLabel: '稽核紀錄' },
-  ];
+  // 對齊利澤校務系統（附圖三）之分組多彩圓角圖示側邊選單
+  const navGroups: SidebarNavGroup[] = isSuperAdmin
+    ? [
+        {
+          label: '帳號管理',
+          items: [
+            { key: 'accounts', label: '全校教職員與權限', shortLabel: '人員', soft: '#E3F2EE', ink: '#1E5C4B', activeBg: '#E6F2EE' },
+          ],
+        },
+        {
+          label: '系統與安全',
+          items: [
+            { key: 'apps', label: '系統註冊表管理', shortLabel: '系統', soft: '#EEEAF8', ink: '#513782', activeBg: '#F1EDF9' },
+            { key: 'logs', label: '跨系統稽核紀錄', shortLabel: '稽核', soft: '#FBEAE6', ink: '#A8422E', activeBg: '#FCEEEB' },
+          ],
+        },
+        {
+          label: '說明與紀錄',
+          items: [
+            { key: 'manual', label: '操作手冊', shortLabel: '手冊', soft: '#E3F2EE', ink: '#1C5C4E', activeBg: '#E7F3F0' },
+            { key: 'changelog', label: '系統日誌', shortLabel: '日誌', soft: '#ECEAE4', ink: '#4B4E4A', activeBg: '#EFECE6' },
+          ],
+        },
+      ]
+    : [
+        {
+          label: '帳號管理',
+          items: [
+            {
+              key: 'accounts',
+              label: adminAppIds.length > 0 ? '所屬系統帳號管理' : '我的校務權限',
+              shortLabel: '帳號',
+              soft: '#E3F2EE',
+              ink: '#1E5C4B',
+              activeBg: '#E6F2EE',
+            },
+          ],
+        },
+        {
+          label: '說明與紀錄',
+          items: [
+            { key: 'manual', label: '操作手冊', shortLabel: '手冊', soft: '#E3F2EE', ink: '#1C5C4E', activeBg: '#E7F3F0' },
+            { key: 'changelog', label: '系統日誌', shortLabel: '日誌', soft: '#ECEAE4', ink: '#4B4E4A', activeBg: '#EFECE6' },
+          ],
+        },
+      ];
+
+  const flatNavItems = navGroups.flatMap((g) => g.items);
 
   return (
-    <div className="console-shell">
-      {/* 桌面端固定側邊欄 */}
-      <aside className="console-sidebar" aria-label="主導覽列">
-        <div className="console-brand">
+    <div className="console-app">
+      <OfflineBanner />
+
+      {/* 頂部標題列 */}
+      <header className="console-topbar">
+        <div className="console-topbar-left">
+          <button
+            type="button"
+            className="console-menu-btn"
+            aria-label="開啟選單"
+            onClick={() => setDrawerOpen((v) => !v)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
           <span className="console-brand-mark">
             <ShieldIcon size={20} />
           </span>
-          <div>
-            <div className="console-brand-title">利澤國小帳號中心</div>
-            <div className="console-brand-sub">LTPS Account Hub</div>
-          </div>
+          <span className="console-topbar-title">利澤國小校級帳號管理中心</span>
         </div>
 
-        <nav className="console-nav">
-          {isSuperAdmin ? (
-            navItems.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className={`console-nav-item${tab === item.key ? ' is-active' : ''}`}
-                onClick={() => setTab(item.key)}
-              >
-                <NavIcon kind={item.key} />
-                <span>{item.label}</span>
-              </button>
-            ))
-          ) : adminAppIds.length > 0 ? (
-            adminAppIds.map((aid) => (
-              <button
-                key={aid}
-                type="button"
-                className={`console-nav-item${effectiveAppId === aid ? ' is-active' : ''}`}
-                onClick={() => setSelectedAppId(aid)}
-              >
-                <NavIcon kind="accounts" />
-                <span>{DEFAULT_APPS[aid]?.shortName || aid} 管理</span>
-              </button>
-            ))
-          ) : (
-            <div style={{ padding: '8px 12px', fontSize: 12.5, color: '#707870' }}>個人校務權限檢視</div>
-          )}
-        </nav>
-
-        <div className="console-sidebar-footer">
+        <div className="console-topbar-right">
           {canPromptInstall && (
             <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={handleInstallClick}>
-              ＋ 安裝成桌面 App
+              ＋ 安裝 App
             </button>
           )}
-          <div className="console-user-box">
+          <div className="console-topbar-user">
             <span className="console-user-avatar">
               {user.photoURL ? (
                 <img src={user.photoURL} alt="" referrerPolicy="no-referrer" />
@@ -525,122 +591,137 @@ function HubShell() {
                 avatarInitial
               )}
             </span>
-            <div className="console-user-meta">
-              <div className="console-user-name">{displayName}</div>
-              <div className="console-user-email">{user.email}</div>
-            </div>
+            <span className="console-user-label">{displayName}</span>
+            {isSuperAdmin && (
+              <span className="ltps-ah-badge ltps-ah-badge-super">校級超管</span>
+            )}
           </div>
-          {isSuperAdmin && (
-            <span className="ltps-ah-badge ltps-ah-badge-super" style={{ alignSelf: 'flex-start' }}>
-              校級超級管理員
-            </span>
-          )}
           <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={() => void logout()}>
-            登出帳號
+            登出
           </button>
         </div>
-      </aside>
+      </header>
 
-      {/* 主內容區 + 行動端頂部列 */}
-      <div className="console-content-wrap">
-        <OfflineBanner />
-        <header className="console-mobile-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-            <span className="console-brand-mark" style={{ width: 32, height: 32, borderRadius: 8 }}>
-              <ShieldIcon size={17} />
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 14.5, fontWeight: 700, color: '#1E2420', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                利澤帳號中心
-              </div>
-              <div style={{ fontSize: 11, color: '#707870', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {displayName}
-              </div>
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            {canPromptInstall && (
-              <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={handleInstallClick}>
-                安裝
-              </button>
-            )}
-            <button type="button" className="ltps-ah-btn ltps-ah-btn-sm" onClick={() => void logout()}>
-              登出
-            </button>
-          </div>
-        </header>
+      <div className="console-body">
+        <div
+          className={`console-drawer-backdrop${drawerOpen ? ' is-open' : ''}`}
+          onClick={() => setDrawerOpen(false)}
+        />
 
-        <main className="console-main">
-          {isSuperAdmin ? (
-            <>
-              {tab === 'accounts' && <LtpsAccountManager mode="hub" functions={functions} currentUid={user.uid} />}
-              {tab === 'apps' && <AppRegistryPanel />}
-              {tab === 'logs' && <AuditLogsPanel />}
-            </>
-          ) : adminAppIds.length > 0 && effectiveAppId ? (
-            <>
-              {adminAppIds.length > 1 && (
-                <div className="ltps-ah-dept-bar">
-                  {adminAppIds.map((aid) => (
-                    <button
-                      key={aid}
-                      type="button"
-                      className={`ltps-ah-chip${effectiveAppId === aid ? ' is-active' : ''}`}
-                      onClick={() => setSelectedAppId(aid)}
-                    >
-                      {DEFAULT_APPS[aid]?.shortName || aid}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <LtpsAccountManager mode="app" appId={effectiveAppId} functions={functions} currentUid={user.uid} />
-            </>
-          ) : (
-            <div className="ltps-ah-card" style={{ padding: 24 }}>
-              <h1 className="ltps-ah-title" style={{ marginBottom: 8 }}>我的校務系統權限</h1>
-              <p className="ltps-ah-subtitle" style={{ marginBottom: 18 }}>
-                您的帳號目前為一般教職員使用身分，以下為已開通之校務系統：
-              </p>
-              <div className="console-app-grid">
-                {Object.entries(account?.apps || {})
-                  .filter(([, access]) => access.status === 'active')
-                  .map(([aid, access]) => {
-                    const def = DEFAULT_APPS[aid];
+        {/* 左側多彩圓角圖示側邊欄 */}
+        <aside className={`console-sidebar${drawerOpen ? ' is-open' : ''}`} aria-label="主導覽列">
+          <div className="console-sidebar-scroll">
+            {navGroups.map((group) => (
+              <div key={group.label} className="console-nav-group">
+                <div className="console-nav-group-label">{group.label}</div>
+                <div className="console-nav-list">
+                  {group.items.map((item) => {
+                    const active = tab === item.key;
                     return (
-                      <div key={aid} className="console-app-card">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <strong>{def?.name || aid}</strong>
-                          <span className="ltps-ah-badge ltps-ah-badge-accent">{access.role}</span>
-                        </div>
-                        {def?.url && (
-                          <a className="ltps-ah-btn ltps-ah-btn-sm" href={def.url} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
-                            開啟系統 ↗
-                          </a>
-                        )}
-                      </div>
+                      <button
+                        key={item.key}
+                        type="button"
+                        className={`console-nav-item${active ? ' is-active' : ''}`}
+                        style={{
+                          '--nav-soft': item.soft,
+                          '--nav-ink': item.ink,
+                          '--nav-active-bg': item.activeBg,
+                        } as React.CSSProperties}
+                        onClick={() => selectTab(item.key)}
+                      >
+                        <span className="console-nav-chip">
+                          <NavIcon kind={item.key} />
+                        </span>
+                        <span>{item.label}</span>
+                      </button>
                     );
                   })}
+                </div>
               </div>
-            </div>
-          )}
-        </main>
+            ))}
+          </div>
 
-        {/* 行動端底部導航列 */}
-        {isSuperAdmin && (
+          <div className="console-sidebar-version console-mono">
+            系統版本 {CURRENT_APP_VERSION} · {CURRENT_APP_DATE}
+          </div>
+        </aside>
+
+        {/* 主內容區 */}
+        <div className="console-content-wrap">
+          <main className="console-main">
+            {tab === 'manual' && <ManualView onNavigateChangelog={() => selectTab('changelog')} />}
+            {tab === 'changelog' && <ChangelogView />}
+
+            {tab === 'apps' && isSuperAdmin && <AppRegistryPanel />}
+            {tab === 'logs' && isSuperAdmin && <AuditLogsPanel />}
+
+            {tab === 'accounts' && (
+              isSuperAdmin ? (
+                <LtpsAccountManager mode="hub" functions={functions} currentUid={user.uid} />
+              ) : adminAppIds.length > 0 && effectiveAppId ? (
+                <>
+                  {adminAppIds.length > 1 && (
+                    <div className="ltps-ah-dept-bar">
+                      {adminAppIds.map((aid) => (
+                        <button
+                          key={aid}
+                          type="button"
+                          className={`ltps-ah-chip${effectiveAppId === aid ? ' is-active' : ''}`}
+                          onClick={() => setSelectedAppId(aid)}
+                        >
+                          {DEFAULT_APPS[aid]?.shortName || aid}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <LtpsAccountManager mode="app" appId={effectiveAppId} functions={functions} currentUid={user.uid} />
+                </>
+              ) : (
+                <div className="ltps-ah-card" style={{ padding: 24 }}>
+                  <h1 className="ltps-ah-title" style={{ marginBottom: 8 }}>我的校務系統權限</h1>
+                  <p className="ltps-ah-subtitle" style={{ marginBottom: 18 }}>
+                    您的帳號目前為一般教職員使用身分，以下為已開通之校務系統：
+                  </p>
+                  <div className="console-app-grid">
+                    {Object.entries(account?.apps || {})
+                      .filter(([, access]) => access.status === 'active')
+                      .map(([aid, access]) => {
+                        const def = DEFAULT_APPS[aid];
+                        return (
+                          <div key={aid} className="console-app-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <strong>{def?.name || aid}</strong>
+                              <span className="ltps-ah-badge ltps-ah-badge-accent">{access.role}</span>
+                            </div>
+                            {def?.url && (
+                              <a className="ltps-ah-btn ltps-ah-btn-sm" href={def.url} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
+                                開啟系統 ↗
+                              </a>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )
+            )}
+          </main>
+
+          {/* 行動端底部導航列 */}
           <nav className="console-bottom-nav" aria-label="行動端主導覽">
-            {navItems.map((item) => (
+            {flatNavItems.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 className={`console-bottom-tab${tab === item.key ? ' is-active' : ''}`}
-                onClick={() => setTab(item.key)}
+                onClick={() => selectTab(item.key)}
               >
                 <NavIcon kind={item.key} />
                 <span>{item.shortLabel}</span>
               </button>
             ))}
           </nav>
-        )}
+        </div>
       </div>
 
       <IosInstallGuideModal open={showIosGuide} onClose={() => setShowIosGuide(false)} />

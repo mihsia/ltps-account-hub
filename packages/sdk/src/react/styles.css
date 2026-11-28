@@ -29,6 +29,8 @@
   font-family: var(--ltps-ah-font);
   color: var(--ltps-ah-ink);
   box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -246,14 +248,20 @@
 }
 
 .ltps-ah-search {
-  flex: 1 1 240px;
-  min-width: 180px;
+  flex: 1 1 220px;
+  min-width: min(180px, 100%);
+  max-width: 100%;
+}
+
+.ltps-ah-toolbar .ltps-ah-select {
+  max-width: 100%;
 }
 
 .ltps-ah-filter-group {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-width: 100%;
 }
 
 .ltps-ah-dept-bar {
@@ -381,8 +389,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 220px;
-  flex: 1 1 250px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 220px;
 }
 
 .ltps-ah-avatar {
@@ -428,7 +437,9 @@
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  flex: 1 1 230px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 200px;
 }
 
 .ltps-ah-badge {
@@ -471,6 +482,8 @@
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ltps-ah-editor {
