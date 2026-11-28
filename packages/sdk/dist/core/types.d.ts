@@ -18,6 +18,7 @@ export interface AppDefinition {
     shortName: string;
     description?: string;
     url?: string;
+    targetProjectId?: string;
     accountViewerModules?: string[];
     roles: AppRoleDefinition[];
     modules: AppModuleDefinition[];
@@ -89,6 +90,14 @@ export interface MyAccessResponse {
     account: HubAccountRecord | null;
     appConfig: AppDefinition | null;
     apps?: AppDefinition[];
+}
+export interface IssueAppTokenResponse {
+    customToken: string;
+    targetProjectId: string;
+    uid: string;
+    claims: HubCustomClaims;
+    appConfig: AppDefinition;
+    account: HubAccountRecord;
 }
 export interface ImportRowInput {
     name: string;

@@ -1,10 +1,11 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { defineSecret } = require('firebase-functions/params');
 const {
   beforeUserCreated,
   beforeUserSignedIn,
   HttpsError: IdentityHttpsError,
 } = require('firebase-functions/v2/identity');
-const { initializeApp } = require('firebase-admin/app');
+const { cert, getApps, initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
 
@@ -14,6 +15,11 @@ const {
   isBootstrapSuperAdminEmail,
 } = require('./lib/config.cjs');
 const { buildCustomClaims } = require('./lib/claims.cjs');
+const {
+  evaluateAppTokenEligibility,
+  buildProjectScopedClaims,
+  parseServiceAccountsMap,
+} = require('./lib/tokenBroker.cjs');
 const {
   resolveActorContext,
   canViewHub,
@@ -34,8 +40,35 @@ const {
 
 initializeApp();
 
+const appServiceAccountsSecret = defineSecret('APP_SERVICE_ACCOUNTS');
+
 function getAccountsDb() {
+  if (!FIRESTORE_DATABASE_ID || FIRESTORE_DATABASE_ID === '(default)') {
+    return getFirestore();
+  }
   return getFirestore(FIRESTORE_DATABASE_ID);
+}
+
+function getTargetProjectAuth(targetProjectId, serviceAccountsMap) {
+  const appName = `broker-${targetProjectId}`;
+  const existing = getApps().find((a) => a.name === appName);
+  if (existing) return getAuth(existing);
+
+  const serviceAccount = serviceAccountsMap[targetProjectId];
+  if (!serviceAccount) {
+    throw new HttpsError(
+      'failed-precondition',
+      `尚未在帳號中心 Secret（APP_SERVICE_ACCOUNTS）設定目標專案「${targetProjectId}」的服務帳戶金鑰`,
+    );
+  }
+  const targetApp = initializeApp(
+    {
+      credential: cert(serviceAccount),
+      projectId: targetProjectId,
+    },
+    appName,
+  );
+  return getAuth(targetApp);
 }
 
 async function loadAppsMap(db) {
@@ -906,3 +939,69 @@ exports.accounts_listLogs = onCall(async (request) => {
     logs: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
   };
 });
+
+// ---------------------------------------------------------------------------
+// 方案 B 跨專案 SSO：簽發目標 Firebase 專案的 Custom Token（含該專案專屬 Claims）
+// ---------------------------------------------------------------------------
+
+exports.accounts_issueAppToken = onCall(
+  { secrets: [appServiceAccountsSecret] },
+  async (request) => {
+    const callerUid = request.auth?.uid;
+    const callerEmail = request.auth?.token?.email || '';
+    if (!callerUid) throw new HttpsError('unauthenticated', '請先登入校級帳號');
+
+    const appId = typeof request.data?.appId === 'string' ? request.data.appId.trim() : '';
+    if (!appId) throw new HttpsError('invalid-argument', '請指定目標系統代碼（appId）');
+
+    const db = getAccountsDb();
+    const appsMap = await loadAppsMap(db);
+
+    const snap = await db.collection('accounts').doc(callerUid).get();
+    let accountDoc = snap.exists ? { uid: snap.id, ...snap.data() } : null;
+    if (!accountDoc && isBootstrapSuperAdminEmail(callerEmail)) {
+      accountDoc = await ensureBootstrapAccount(db, callerUid, callerEmail, appsMap);
+    }
+
+    const eligibility = evaluateAppTokenEligibility({ accountDoc, appId, appsMap });
+    if (!eligibility.allowed) {
+      throw new HttpsError('permission-denied', eligibility.error);
+    }
+
+    const claims = buildProjectScopedClaims({
+      accountDoc,
+      targetProjectId: eligibility.targetProjectId,
+      appsMap,
+    });
+
+    let serviceAccountsMap;
+    try {
+      serviceAccountsMap = parseServiceAccountsMap(appServiceAccountsSecret.value());
+    } catch (err) {
+      throw new HttpsError('failed-precondition', err.message);
+    }
+
+    const targetAuth = getTargetProjectAuth(eligibility.targetProjectId, serviceAccountsMap);
+    const customToken = await targetAuth.createCustomToken(eligibility.targetUid, claims);
+
+    return {
+      customToken,
+      targetProjectId: eligibility.targetProjectId,
+      uid: eligibility.targetUid,
+      claims,
+      appConfig: eligibility.appConfig,
+      account: {
+        uid: accountDoc.uid,
+        email: accountDoc.email,
+        name: accountDoc.name,
+        dept: accountDoc.dept,
+        jobTitle: accountDoc.jobTitle || '',
+        globalStatus: accountDoc.globalStatus,
+        isSuperAdmin: Boolean(accountDoc.isSuperAdmin || isBootstrapSuperAdminEmail(accountDoc.email)),
+        claimsVersion: accountDoc.claimsVersion || 1,
+        apps: accountDoc.apps || {},
+      },
+    };
+  },
+);
+

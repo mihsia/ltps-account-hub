@@ -1,4 +1,6 @@
-const FIRESTORE_DATABASE_ID = 'ltps-accounts';
+const HUB_PROJECT_ID = process.env.HUB_FIREBASE_PROJECT_ID || 'ltps-account-hub';
+// 獨立 Firebase 專案（方案 B）直接使用預設資料庫 (default)
+const FIRESTORE_DATABASE_ID = process.env.ACCOUNTS_FIRESTORE_DB || '(default)';
 
 // 永遠保有校級超級管理員保護的啟動帳號（不可被降權或全校停用）
 const BOOTSTRAP_SUPER_ADMIN_EMAILS = ['mihsia@gmail.com'];
@@ -27,6 +29,7 @@ const DEFAULT_APPS = {
     shortName: '財務預算',
     description: '年度校務基本資料、歲入歲出、預算書表與議會報表填報系統',
     url: 'https://ltps-finance-budget.web.app',
+    targetProjectId: 'ltps-finance-budget',
     accountViewerModules: ['settings'],
     roles: [
       { key: 'admin', label: '管理者', shortCode: 'a', isAdmin: true, supportsModules: false },
@@ -57,6 +60,7 @@ const DEFAULT_APPS = {
     shortName: '校長儀表板',
     description: '校務即時彙整統計儀表板（/board）',
     url: 'https://ltps-finance-budget.web.app/board',
+    targetProjectId: 'ltps-finance-budget',
     accountViewerModules: [],
     roles: [
       { key: 'admin', label: '管理者', shortCode: 'a', isAdmin: true, supportsModules: false },
@@ -70,6 +74,7 @@ const DEFAULT_APPS = {
     shortName: '校園巡堂',
     description: '課表管理、日常巡堂紀錄、缺曠與校園事件通報',
     url: '',
+    targetProjectId: 'ltps-finance-budget',
     accountViewerModules: [],
     roles: [
       { key: 'admin', label: '系統管理員', shortCode: 'a', isAdmin: true, supportsModules: false },
@@ -85,6 +90,7 @@ function isBootstrapSuperAdminEmail(email) {
 }
 
 module.exports = {
+  HUB_PROJECT_ID,
   FIRESTORE_DATABASE_ID,
   BOOTSTRAP_SUPER_ADMIN_EMAILS,
   DEFAULT_EMAIL_DOMAIN,

@@ -276,3 +276,85 @@ describe('欄位驗證、批次匯入正規化與登入守門', () => {
     expect(describeSignInDenial({ globalStatus: 'active' }, 'ok@tmail.ilc.edu.tw')).toBeNull();
   });
 });
+
+const {
+  evaluateAppTokenEligibility,
+  buildProjectScopedClaims,
+  parseServiceAccountsMap,
+} = require('../lib/tokenBroker.cjs');
+
+describe('方案 B 跨專案 Token Broker（tokenBroker.cjs）', () => {
+  it('允許開通權限之使用者換發目標專案 Custom Token 並優先沿用 externalUids', () => {
+    const res = evaluateAppTokenEligibility({
+      appId: 'finance',
+      accountDoc: {
+        uid: 'hub-uid-1',
+        email: 'teacher@tmail.ilc.edu.tw',
+        globalStatus: 'active',
+        isSuperAdmin: false,
+        externalUids: { 'ltps-finance-budget': 'legacy-fin-uid-1' },
+        apps: { finance: { status: 'active', role: 'editor', modules: ['budget'] } },
+      },
+    });
+    expect(res.allowed).toBe(true);
+    expect(res.targetProjectId).toBe('ltps-finance-budget');
+    expect(res.targetUid).toBe('legacy-fin-uid-1');
+  });
+
+  it('拒絕未開通或已停權使用者換發目標專案 Token', () => {
+    const denied = evaluateAppTokenEligibility({
+      appId: 'finance',
+      accountDoc: {
+        uid: 'u2',
+        email: 'patrol-only@tmail.ilc.edu.tw',
+        globalStatus: 'active',
+        apps: { patrol: { status: 'active', role: 'user' } },
+      },
+    });
+    expect(denied.allowed).toBe(false);
+    expect(denied.error).toContain('尚未開通');
+  });
+
+  it('僅將屬於該 targetProjectId 的系統權限寫入跨專案 Custom Claims（隔離他專案系統）', () => {
+    const customApps = {
+      ...DEFAULT_APPS,
+      music: {
+        id: 'music',
+        name: '音樂排課',
+        targetProjectId: 'music-scheduling',
+        roles: [{ key: 'admin', label: '管理者', shortCode: 'a', isAdmin: true }],
+        modules: [],
+      },
+    };
+    const scoped = buildProjectScopedClaims({
+      targetProjectId: 'ltps-finance-budget',
+      appsMap: customApps,
+      accountDoc: {
+        uid: 'u3',
+        email: 't3@tmail.ilc.edu.tw',
+        globalStatus: 'active',
+        isSuperAdmin: false,
+        claimsVersion: 5,
+        apps: {
+          finance: { status: 'active', role: 'editor', modules: ['budget'] },
+          music: { status: 'active', role: 'admin', modules: [] },
+        },
+      },
+    });
+    expect(scoped).toEqual({
+      g: 1,
+      sa: 0,
+      v: 5,
+      apps: { finance: { r: 'e', m: ['bg'] } },
+    });
+  });
+
+  it('正確解析並驗證 APP_SERVICE_ACCOUNTS Secret JSON', () => {
+    expect(parseServiceAccountsMap('')).toEqual({});
+    expect(parseServiceAccountsMap('{"ltps-finance-budget":{"project_id":"ltps-finance-budget"}}')).toEqual({
+      'ltps-finance-budget': { project_id: 'ltps-finance-budget' },
+    });
+    expect(() => parseServiceAccountsMap('not-json')).toThrow(/JSON/);
+  });
+});
+

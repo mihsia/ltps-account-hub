@@ -87,7 +87,7 @@ function validateStatus(status) {
 }
 
 function validateAppDefinition(input) {
-  const { id, name, shortName, description, url, roles, modules, accountViewerModules } = input || {};
+  const { id, name, shortName, description, url, targetProjectId, roles, modules, accountViewerModules } = input || {};
 
   const appId = typeof id === 'string' ? id.trim().toLowerCase() : '';
   if (!APP_ID_PATTERN.test(appId)) {
@@ -99,6 +99,11 @@ function validateAppDefinition(input) {
 
   const trimmedShort = typeof shortName === 'string' && shortName.trim() ? shortName.trim() : trimmedName;
   if (trimmedShort.length > 30) return invalid('系統簡稱不可超過 30 字');
+
+  const trimmedProjectId = typeof targetProjectId === 'string' ? targetProjectId.trim().toLowerCase() : '';
+  if (trimmedProjectId && !/^[a-z][a-z0-9-]{4,30}$/.test(trimmedProjectId)) {
+    return invalid('目標 Firebase 專案 ID 格式不正確');
+  }
 
   if (!Array.isArray(roles) || roles.length === 0) {
     return invalid('至少需要定義一個角色');
@@ -163,6 +168,7 @@ function validateAppDefinition(input) {
       shortName: trimmedShort,
       description: typeof description === 'string' ? description.trim().slice(0, 200) : '',
       url: typeof url === 'string' ? url.trim().slice(0, 200) : '',
+      targetProjectId: trimmedProjectId,
       roles: normalizedRoles,
       modules: normalizedModules,
       accountViewerModules: viewerMods,

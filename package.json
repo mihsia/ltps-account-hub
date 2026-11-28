@@ -1,7 +1,7 @@
 {
   "name": "@ltps/account-sdk",
-  "version": "1.0.0",
-  "description": "利澤國小校級統一帳號管理中心與前端共用 SDK",
+  "version": "1.1.0",
+  "description": "利澤國小獨立校級統一帳號管理中心（方案 B 跨專案 SSO）與前端共用 SDK",
   "private": false,
   "type": "module",
   "exports": {

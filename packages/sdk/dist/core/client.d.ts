@@ -1,7 +1,8 @@
 import { type Functions } from 'firebase/functions';
-import type { AccountLogEntry, AccountStatus, AppDefinition, ImportRowInput, ImportRowResult, ListAccountsAppResponse, ListAccountsHubResponse, MyAccessResponse } from './types';
+import type { AccountLogEntry, AccountStatus, AppDefinition, ImportRowInput, ImportRowResult, IssueAppTokenResponse, ListAccountsAppResponse, ListAccountsHubResponse, MyAccessResponse } from './types';
 export interface AccountHubClient {
     getMyAccess: (appId?: string | null) => Promise<MyAccessResponse>;
+    issueAppToken: (appId: string) => Promise<IssueAppTokenResponse>;
     listAppAccounts: (appId: string) => Promise<ListAccountsAppResponse>;
     listHubAccounts: () => Promise<ListAccountsHubResponse>;
     createAccount: (payload: {

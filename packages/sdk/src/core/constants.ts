@@ -1,6 +1,8 @@
 import type { AppDefinition } from './types';
 
-export const ACCOUNTS_DATABASE_ID = 'ltps-accounts';
+export const HUB_PROJECT_ID = 'ltps-account-hub';
+export const ACCOUNTS_DATABASE_ID = '(default)';
+export const DEFAULT_HUB_URL = 'https://ltps-account-hub.web.app';
 export const DEFAULT_EMAIL_DOMAIN = '@tmail.ilc.edu.tw';
 export const EMAIL_DOMAIN_OPTIONS = ['tmail.ilc.edu.tw', 'gmail.com'] as const;
 
@@ -23,6 +25,7 @@ export const DEFAULT_APPS: Record<string, AppDefinition> = {
     shortName: '財務預算',
     description: '年度校務基本資料、歲入歲出、預算書表與議會報表填報系統',
     url: 'https://ltps-finance-budget.web.app',
+    targetProjectId: 'ltps-finance-budget',
     accountViewerModules: ['settings'],
     roles: [
       { key: 'admin', label: '管理者', shortCode: 'a', isAdmin: true, supportsModules: false },
@@ -53,6 +56,7 @@ export const DEFAULT_APPS: Record<string, AppDefinition> = {
     shortName: '校長儀表板',
     description: '校務即時彙整統計儀表板（/board）',
     url: 'https://ltps-finance-budget.web.app/board',
+    targetProjectId: 'ltps-finance-budget',
     accountViewerModules: [],
     roles: [
       { key: 'admin', label: '管理者', shortCode: 'a', isAdmin: true, supportsModules: false },
@@ -66,6 +70,7 @@ export const DEFAULT_APPS: Record<string, AppDefinition> = {
     shortName: '校園巡堂',
     description: '課表管理、日常巡堂紀錄、缺曠與校園事件通報',
     url: '',
+    targetProjectId: 'ltps-finance-budget',
     accountViewerModules: [],
     roles: [
       { key: 'admin', label: '系統管理員', shortCode: 'a', isAdmin: true, supportsModules: false },

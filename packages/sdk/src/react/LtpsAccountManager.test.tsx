@@ -11,6 +11,7 @@ import { LtpsAccountManager } from './LtpsAccountManager';
 function createMockClient(): AccountHubClient {
   return {
     getMyAccess: vi.fn(),
+    issueAppToken: vi.fn(),
     listAppAccounts: vi.fn(async () => ({
       mode: 'app' as const,
       appId: 'finance',

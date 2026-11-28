@@ -2,7 +2,6 @@ import { getApps, initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
-import { ACCOUNTS_DATABASE_ID } from '../../packages/sdk/src/core';
 
 const useEmulator = import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true';
 
@@ -10,7 +9,7 @@ const firebaseConfig = useEmulator
   ? {
       apiKey: 'demo-key',
       authDomain: 'localhost',
-      projectId: 'demo-ltps',
+      projectId: 'demo-ltps-hub',
       appId: 'demo-app',
     }
   : {
@@ -28,7 +27,8 @@ export const isFirebaseConfigured =
 const app = isFirebaseConfigured ? getApps()[0] || initializeApp(firebaseConfig) : null;
 
 export const auth = app ? getAuth(app) : null;
-export const accountsDb = app ? getFirestore(app, ACCOUNTS_DATABASE_ID) : null;
+// 方案 B：獨立 Firebase 專案 ltps-account-hub 使用預設資料庫 (default)
+export const accountsDb = app ? getFirestore(app) : null;
 export const functions = app ? getFunctions(app) : null;
 
 if (app && useEmulator && auth && accountsDb && functions) {

@@ -1,87 +1,46 @@
-# 利澤國小校級統一帳號管理中心（`ltps-account-hub` / `@ltps/account-sdk`）
+# 利澤國小獨立校級統一帳號管理中心（`ltps-account-hub` / `@ltps/account-sdk`）
 
-本專案將校務系統的帳號管理從單一業務系統抽離，建立獨立的校級帳號機制，包含：
+本專案採用 **方案 B（獨立 Firebase 專案 `ltps-account-hub` 作為校級帳號中心 / Token Broker）**，將全校教職員帳號與雙層管理員權限完全獨立於各業務系統之外，可跨多個不同 Firebase 專案提供統一 Google 單一登入與嵌入式帳號管理元件。
 
-1. **獨立具名 Firestore 資料庫（`ltps-accounts`）**：集中管理全校教職員主檔、已註冊系統清單（`/apps`）與跨系統稽核紀錄（`/accountLogs`）。
-2. **雙層分權後端模組（Cloud Functions Codebase：`ltps-accounts`）**：
-   - 統一的 Firebase Auth Blocking Functions（`accounts_beforeCreate` / `accounts_beforeSignIn`）。
-   - 嚴格區分「**校級超級管理員**（全校主檔、跨系統授權、全校停用、系統註冊）」與「**單一系統管理員**（僅能管理本系統角色、模組與本系統停權）」。
-   - 自動同步精簡 **Custom Claims**（1,000 bytes 內），讓所有業務系統的 `firestore.rules` 免查表直接驗證權限。
-3. **跨系統共用前端套件（`@ltps/account-sdk`）**：
-   - `@ltps/account-sdk/core`：無框架依賴核心（Auth 流程、Custom Claims 解析、Callable API、Excel 範本解析）。
-   - `@ltps/account-sdk/react`：相容 React 18 / 19、無 CSS 框架依賴的 `<LtpsAuthProvider>` 與統一嵌入式帳號管理元件 `<LtpsAccountManager />`。
-4. **獨立網址的全校帳號管理後台（`console/`）**：可透過 Firebase Hosting Multi-site 部署至獨立網域（如 `https://ltps-accounts.web.app`）。
+## 核心架構
 
----
-
-## 新系統如何呼叫本模組？
-
-### 1. 安裝套件
-
-```bash
-npm install github:mihsia/ltps-account-hub
-```
-
-### 2. 在應用程式中整合登入與權限
-
-```tsx
-import '@ltps/account-sdk/styles.css';
-import { LtpsAuthProvider, useLtpsAuth, LtpsAccountManager } from '@ltps/account-sdk/react';
-import { auth, functions, accountsDb } from './firebase';
-
-export function App() {
-  return (
-    <LtpsAuthProvider auth={auth} functions={functions} accountsDb={accountsDb} appId="patrol">
-      <Main />
-    </LtpsAuthProvider>
-  );
-}
-
-function AccountPage() {
-  const { user } = useLtpsAuth();
-  return (
-    <LtpsAccountManager
-      mode="app"
-      appId="patrol"
-      functions={functions}
-      currentUid={user?.uid}
-      hubUrl="https://ltps-accounts.web.app"
-    />
-  );
-}
-```
-
-### 3. 在業務系統的 `firestore.rules` 直接驗 Custom Claims（零額外讀取計費）
-
-```javascript
-function isGlobalActive() {
-  return request.auth != null && request.auth.token.g == 1;
-}
-function isSuperAdmin() {
-  return isGlobalActive() && request.auth.token.sa == 1;
-}
-function isPatrolUser() {
-  return isGlobalActive() && (isSuperAdmin() || 'patrol' in request.auth.token.apps);
-}
-function isPatrolAdmin() {
-  return isGlobalActive() && (isSuperAdmin() || request.auth.token.apps.patrol.r == 'a');
-}
-```
+1. **獨立 Firebase 專案（`ltps-account-hub`）**：
+   - 使用預設資料庫 **`(default)`** 集中存放全校 `/accounts/{uid}`、`/apps/{appId}`（含 `targetProjectId`）與 `/accountLogs/{logId}`。
+   - 獨立 Hosting 站台：**`https://ltps-account-hub.web.app`**（全校帳號管理後台）。
+2. **跨專案 Custom Token Broker（`accounts_issueAppToken`）**：
+   - 教職員在任一業務系統點擊 Google 登入 → 向 `ltps-account-hub` 完成認證 → 由 `accounts_issueAppToken` 簽發目標專案的 Firebase Custom Token（攜帶該專案專屬的精簡 Custom Claims，並保留既有 UID）。
+   - 各業務系統的 `firestore.rules` 直接驗證 Custom Claims，**零額外查表計費、完全突破跨專案限制**。
+3. **雙層分權後端模組（Cloud Functions Codebase：`ltps-accounts`）**：
+   - 嚴格區分「**校級超級管理員**」與「**單一系統管理員**」。
+4. **跨系統共用前端套件（`@ltps/account-sdk`）**：
+   - `@ltps/account-sdk/core`：Auth 流程、Claims 解析、Callable API、Excel 範本解析。
+   - `@ltps/account-sdk/react`：支援方案 B 跨專案換證（`targetAppAuth`）的 `<LtpsAuthProvider>` 與統一嵌入式 `<LtpsAccountManager />`。
 
 ---
 
-## 首次部署與從財務系統零停機遷移步驟
+## 部署與設定步驟（獨立 Firebase 專案 `ltps-account-hub`）
+
+### 1. 在 Firebase Console 準備 `ltps-account-hub` 專案
+1. 建立 Firestore 資料庫（**`(default)`**，位置 `asia-east1 (Taiwan)`，正式環境模式）。
+2. 啟用 **Authentication → Google 登入**，並在 **Authorized domains** 加入業務系統網域（例如 `ltps-finance-budget.web.app`）。
+3. 升級至 **Blaze 方案**（Cloud Functions v2 與 Secret Manager 所需；學校用量落在免費額度內）。
+4. 在 **專案設定 → 一般 → 你的應用程式** 新增一個 Web App，複製設定填入 `console/.env`。
+
+### 2. 設定跨專案簽發金鑰 Secret（`APP_SERVICE_ACCOUNTS`）
+從目標專案（如 `ltps-finance-budget`）的 **Firebase Console → 專案設定 → 服務帳戶 → 產生新的私密金鑰** 下載 JSON，包裝成以 `targetProjectId` 為鍵的 JSON 寫入 Secret Manager：
 
 ```bash
-# 1. 建立獨立具名資料庫與獨立 Hosting 站台（只需執行一次）
-gcloud firestore databases create --database=ltps-accounts --location=asia-east1 --project=ltps-finance-budget
-firebase hosting:sites:create ltps-accounts --project=ltps-finance-budget
+# 將 finance-sa.json 打包並寫入 ltps-account-hub 的 Secret Manager（不會存入 Git）
+node -e "const fs=require('fs'); console.log(JSON.stringify({'ltps-finance-budget': JSON.parse(fs.readFileSync('finance-sa.json','utf8'))}))" \
+  | firebase functions:secrets:set APP_SERVICE_ACCOUNTS --project ltps-account-hub
+```
 
-# 2. 建置並部署規則、後端函式（獨立 codebase）與全校帳號後台
+### 3. 建置、部署與遷移既有帳號
+```bash
 npm run build
-firebase deploy --only firestore:ltps-accounts,functions:ltps-accounts,hosting:accounts
+firebase deploy --project ltps-account-hub
 
-# 3. 初始化系統註冊表並預覽／執行財務系統既有帳號遷移
+# 初始化 /apps 註冊表並遷移 ltps-finance-budget 既有帳號（保留原 UID）
 npm run init:apps
 npm run migrate:finance:dry-run
 npm run migrate:finance

@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 /**
- * 將既有 ltps-finance-data 資料庫的 /users/{uid} 遷移至獨立帳號庫 ltps-accounts/accounts/{uid}，
- * 並同步寫入每個使用者的 Firebase Auth Custom Claims。
+ * 方案 B 跨專案遷移腳本：
+ * 從來源專案 `ltps-finance-budget`（具名庫 `ltps-finance-data` 的 `/users/{uid}`）
+ * 遷移至獨立帳號中心專案 `ltps-account-hub`（`(default)` 資料庫的 `/accounts/{uid}`），
+ * 並在 `ltps-account-hub` 的 Firebase Auth 建立對應帳號（保留完全相同 UID！）與寫入 Custom Claims。
  *
- * 轉換規則：
- * - 保留原始 Firebase Auth UID（確保 years/auditLogs 的 actorUid 完全不中斷）
- * - 原 status ('active' | 'disabled') 同時對映到 globalStatus 與 apps.finance.status
- * - 原 modules 若包含 'principalBoard'，自動拆分移轉至 apps.board = { status: 'active', role: 'viewer' }
- * - 原 finance admin 同時賦予 board admin，保留原校長儀表板存取權
- * - mihsia@gmail.com 自動標記為 isSuperAdmin: true
+ * 憑證支援兩種方式：
+ * 1. 本機 ADC（推薦，若您是兩專案的 Owner）：執行一次 `gcloud auth application-default login` 即可直接跑
+ * 2. 服務帳戶 JSON 檔：
+ *    SOURCE_GOOGLE_APPLICATION_CREDENTIALS=/path/to/finance-sa.json \
+ *    TARGET_GOOGLE_APPLICATION_CREDENTIALS=/path/to/hub-sa.json \
+ *    npm run migrate:finance
  *
  * 用法：
- *   node scripts/migrate-from-finance.mjs --dry-run
- *   node scripts/migrate-from-finance.mjs
+ *   npm run migrate:finance:dry-run
+ *   npm run migrate:finance
  */
 import { createRequire } from 'node:module';
-import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { readFileSync } from 'node:fs';
+import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -23,12 +26,20 @@ const require = createRequire(import.meta.url);
 const {
   DEFAULT_APPS,
   FIRESTORE_DATABASE_ID,
+  HUB_PROJECT_ID,
   isBootstrapSuperAdminEmail,
 } = require('../functions/lib/config.cjs');
 const { buildCustomClaims, measureClaimsBytes } = require('../functions/lib/claims.cjs');
 
+const SOURCE_PROJECT_ID = process.env.SOURCE_FIREBASE_PROJECT_ID || 'ltps-finance-budget';
 const SOURCE_DB_ID = process.env.SOURCE_FIRESTORE_DB || 'ltps-finance-data';
+const TARGET_PROJECT_ID = process.env.HUB_FIREBASE_PROJECT_ID || HUB_PROJECT_ID;
 const VALID_FINANCE_MODULES = new Set(DEFAULT_APPS.finance.modules.map((m) => m.key));
+
+function resolveCredential(jsonPath) {
+  if (jsonPath) return cert(JSON.parse(readFileSync(jsonPath, 'utf8')));
+  return applicationDefault();
+}
 
 /**
  * 純轉換函式（供單元測試與正式遷移共用）。
@@ -74,28 +85,75 @@ export function transformFinanceUserDoc(uid, legacy, now = new Date().toISOStrin
     globalStatus: isBootstrap ? 'active' : status,
     isSuperAdmin: isBootstrap,
     claimsVersion: 1,
+    externalUids: {
+      [SOURCE_PROJECT_ID]: uid,
+    },
     apps,
     createdAt: legacy?.createdAt || now,
     createdBy: legacy?.createdBy || 'migration-script',
     updatedAt: now,
     updatedBy: 'migration-script',
-    migratedFrom: SOURCE_DB_ID,
+    migratedFrom: `${SOURCE_PROJECT_ID}/${SOURCE_DB_ID}`,
   };
+}
+
+async function ensureHubAuthUser(hubAuth, account) {
+  try {
+    await hubAuth.getUser(account.uid);
+    await hubAuth.updateUser(account.uid, {
+      email: account.email,
+      displayName: account.name || undefined,
+      disabled: account.globalStatus !== 'active',
+    });
+    return account.uid;
+  } catch (err) {
+    if (err.code !== 'auth/user-not-found') throw err;
+  }
+
+  try {
+    await hubAuth.createUser({
+      uid: account.uid,
+      email: account.email,
+      emailVerified: true,
+      displayName: account.name || undefined,
+      disabled: account.globalStatus !== 'active',
+    });
+    return account.uid;
+  } catch (err) {
+    if (err.code === 'auth/email-already-exists') {
+      const existing = await hubAuth.getUserByEmail(account.email);
+      return existing.uid;
+    }
+    throw err;
+  }
 }
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
-  initializeApp({
-    credential: applicationDefault(),
-    projectId: process.env.FIREBASE_PROJECT_ID || 'ltps-finance-budget',
-  });
 
-  const sourceDb = getFirestore(SOURCE_DB_ID);
-  const targetDb = getFirestore(FIRESTORE_DATABASE_ID);
-  const auth = getAuth();
+  const sourceApp = initializeApp(
+    {
+      credential: resolveCredential(process.env.SOURCE_GOOGLE_APPLICATION_CREDENTIALS),
+      projectId: SOURCE_PROJECT_ID,
+    },
+    'source-finance',
+  );
+  const targetApp = initializeApp(
+    {
+      credential: resolveCredential(process.env.TARGET_GOOGLE_APPLICATION_CREDENTIALS || process.env.GOOGLE_APPLICATION_CREDENTIALS),
+      projectId: TARGET_PROJECT_ID,
+    },
+    'target-hub',
+  );
+
+  const sourceDb = getFirestore(sourceApp, SOURCE_DB_ID);
+  const targetDb = FIRESTORE_DATABASE_ID === '(default)'
+    ? getFirestore(targetApp)
+    : getFirestore(targetApp, FIRESTORE_DATABASE_ID);
+  const hubAuth = getAuth(targetApp);
 
   const usersSnap = await sourceDb.collection('users').get();
-  console.log(`從 "${SOURCE_DB_ID}/users" 讀取到 ${usersSnap.size} 筆帳號。`);
+  console.log(`從 "${SOURCE_PROJECT_ID}/${SOURCE_DB_ID}/users" 讀取到 ${usersSnap.size} 筆帳號，目標專案為 "${TARGET_PROJECT_ID}"。`);
 
   const now = new Date().toISOString();
   let migrated = 0;
@@ -113,16 +171,14 @@ async function main() {
       continue;
     }
 
-    await targetDb.collection('accounts').doc(transformed.uid).set(transformed, { merge: true });
-    try {
-      await auth.setCustomUserClaims(transformed.uid, claims);
-    } catch (err) {
-      console.warn(`⚠ UID ${transformed.uid}（${transformed.email}）設定 Custom Claims 失敗：${err.message}`);
-    }
+    const hubUid = await ensureHubAuthUser(hubAuth, transformed);
+    const finalDoc = { ...transformed, uid: hubUid };
+    await targetDb.collection('accounts').doc(hubUid).set(finalDoc, { merge: true });
+    await hubAuth.setCustomUserClaims(hubUid, claims);
     migrated += 1;
   }
 
-  console.log(`${dryRun ? '[dry-run] 預覽完成' : '✓ 遷移完成'}：共處理 ${migrated} 筆帳號。`);
+  console.log(`${dryRun ? '[dry-run] 預覽完成' : '✓ 跨專案遷移完成'}：共處理 ${migrated} 筆帳號。`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

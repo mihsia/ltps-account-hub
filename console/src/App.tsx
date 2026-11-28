@@ -21,6 +21,7 @@ function AppRegistryPanel() {
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
   const [newShortName, setNewShortName] = useState('');
+  const [newTargetProjectId, setNewTargetProjectId] = useState('');
   const [newUrl, setNewUrl] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [saving, setSaving] = useState(false);
@@ -54,6 +55,7 @@ function AppRegistryPanel() {
         id: newId.trim().toLowerCase(),
         name: newName.trim(),
         shortName: newShortName.trim() || newName.trim(),
+        targetProjectId: newTargetProjectId.trim().toLowerCase(),
         description: newDesc.trim(),
         url: newUrl.trim(),
         roles: [
@@ -66,6 +68,7 @@ function AppRegistryPanel() {
       setNewId('');
       setNewName('');
       setNewShortName('');
+      setNewTargetProjectId('');
       setNewUrl('');
       setNewDesc('');
       setSuccess('已註冊新系統！現在可直接在帳號管理中為教職員指派此系統權限。');
@@ -83,7 +86,7 @@ function AppRegistryPanel() {
         <div>
           <h2 className="ltps-ah-title">校務系統註冊表</h2>
           <p className="ltps-ah-subtitle">
-            未來開發新系統時，只要在此註冊系統代碼（appId），前端引入 @ltps/account-sdk 即可立即整合登入與權限管理。
+            未來開發新系統時，只要在此註冊系統代碼（appId）與目標 Firebase 專案 ID，即可透過 @ltps/account-sdk 跨專案單一登入。
           </p>
         </div>
       </div>
@@ -97,15 +100,19 @@ function AppRegistryPanel() {
           <div className="ltps-ah-form-grid">
             <div>
               <label className="ltps-ah-label">系統代碼（appId，小寫英數）</label>
-              <input className="ltps-ah-input" required placeholder="例如：leave-record" value={newId} onChange={(e) => setNewId(e.target.value)} />
+              <input className="ltps-ah-input" required placeholder="例如：music" value={newId} onChange={(e) => setNewId(e.target.value)} />
             </div>
             <div>
               <label className="ltps-ah-label">系統全名</label>
-              <input className="ltps-ah-input" required placeholder="例如：教師請假登錄系統" value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <input className="ltps-ah-input" required placeholder="例如：音樂班排課系統" value={newName} onChange={(e) => setNewName(e.target.value)} />
             </div>
             <div>
               <label className="ltps-ah-label">系統簡稱</label>
-              <input className="ltps-ah-input" placeholder="例如：請假登錄" value={newShortName} onChange={(e) => setNewShortName(e.target.value)} />
+              <input className="ltps-ah-input" placeholder="例如：音樂排課" value={newShortName} onChange={(e) => setNewShortName(e.target.value)} />
+            </div>
+            <div>
+              <label className="ltps-ah-label">目標 Firebase 專案 ID</label>
+              <input className="ltps-ah-input" required placeholder="例如：music-scheduling" value={newTargetProjectId} onChange={(e) => setNewTargetProjectId(e.target.value)} />
             </div>
             <div>
               <label className="ltps-ah-label">系統網址（選填）</label>

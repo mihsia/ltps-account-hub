@@ -5,6 +5,7 @@ import type {
   AppDefinition,
   ImportRowInput,
   ImportRowResult,
+  IssueAppTokenResponse,
   ListAccountsAppResponse,
   ListAccountsHubResponse,
   MyAccessResponse,
@@ -12,6 +13,7 @@ import type {
 
 export interface AccountHubClient {
   getMyAccess: (appId?: string | null) => Promise<MyAccessResponse>;
+  issueAppToken: (appId: string) => Promise<IssueAppTokenResponse>;
   listAppAccounts: (appId: string) => Promise<ListAccountsAppResponse>;
   listHubAccounts: () => Promise<ListAccountsHubResponse>;
   createAccount: (payload: {
@@ -65,6 +67,7 @@ export function createAccountHubClient(functions: Functions): AccountHubClient {
 
   return {
     getMyAccess: (appId = null) => call<{ appId: string | null }, MyAccessResponse>('accounts_getMyAccess')({ appId }),
+    issueAppToken: (appId) => call<{ appId: string }, IssueAppTokenResponse>('accounts_issueAppToken')({ appId }),
     listAppAccounts: (appId) => call<{ mode: 'app'; appId: string }, ListAccountsAppResponse>('accounts_list')({ mode: 'app', appId }),
     listHubAccounts: () => call<{ mode: 'hub' }, ListAccountsHubResponse>('accounts_list')({ mode: 'hub' }),
     createAccount: call('accounts_create'),

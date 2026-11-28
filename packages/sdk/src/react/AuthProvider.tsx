@@ -3,6 +3,7 @@ import {
   GoogleAuthProvider,
   linkWithCredential,
   onAuthStateChanged,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -53,9 +54,14 @@ export interface LtpsAuthContextValue {
 const LtpsAuthContext = createContext<LtpsAuthContextValue | null>(null);
 
 export interface LtpsAuthProviderProps {
+  /** 校級帳號中心（ltps-account-hub）的 Firebase Auth 實例 */
   auth: Auth | null;
+  /** 校級帳號中心（ltps-account-hub）的 Firebase Functions 實例 */
   functions: Functions | null;
+  /** 選填：帳號中心的 Firestore 實例，用於即時監聽 claimsVersion 變化 */
   accountsDb?: Firestore | null;
+  /** 選填（方案 B 跨專案模式）：業務系統自身的 Firebase Auth 實例，登入後自動以 Custom Token 換發憑證 */
+  targetAppAuth?: Auth | null;
   appId?: string | null;
   isConfigured?: boolean;
   children: React.ReactNode;
@@ -65,6 +71,7 @@ export function LtpsAuthProvider({
   auth,
   functions,
   accountsDb = null,
+  targetAppAuth = null,
   appId = null,
   isConfigured = Boolean(auth && functions),
   children,
@@ -103,12 +110,32 @@ export function LtpsAuthProvider({
         if (res.claimsSynced) {
           await fbUser.getIdToken(true);
         }
-        const tokenResult = await fbUser.getIdTokenResult();
+
+        let resolvedClaims: HubCustomClaims | null = null;
+        if (res.exists && res.account && targetAppAuth && appId) {
+          const evaluated = evaluateAppAccessFromAccount({
+            profileState: 'ready',
+            account: res.account,
+            appId,
+            appConfig: res.appConfig,
+          });
+          if (evaluated.allowed) {
+            const brokerRes = await client.issueAppToken(appId);
+            await signInWithCustomToken(targetAppAuth, brokerRes.customToken);
+            resolvedClaims = brokerRes.claims;
+          } else if (targetAppAuth.currentUser) {
+            await signOut(targetAppAuth).catch(() => {});
+          }
+        } else {
+          const tokenResult = await fbUser.getIdTokenResult();
+          resolvedClaims = (tokenResult.claims || null) as HubCustomClaims | null;
+        }
+
         setState({
           user: fbUser,
           account: res.exists ? res.account : null,
           appConfig: res.appConfig || null,
-          claims: (tokenResult.claims || null) as HubCustomClaims | null,
+          claims: resolvedClaims,
           profileState: res.exists ? 'ready' : 'missing',
           loading: false,
         });
@@ -123,7 +150,7 @@ export function LtpsAuthProvider({
         });
       }
     },
-    [client, appId],
+    [client, appId, targetAppAuth],
   );
 
   useEffect(() => {
@@ -277,8 +304,11 @@ export function LtpsAuthProvider({
 
   const logout = useCallback(async () => {
     dispatchLink({ type: 'logout' });
-    if (auth) await signOut(auth);
-  }, [auth]);
+    await Promise.all([
+      auth ? signOut(auth) : Promise.resolve(),
+      targetAppAuth ? signOut(targetAppAuth) : Promise.resolve(),
+    ]);
+  }, [auth, targetAppAuth]);
 
   const refreshAccess = useCallback(async () => {
     if (state.user) await loadAccessForUser(state.user, true);
