@@ -1,20 +1,20 @@
 import { jsx as t, jsxs as s, Fragment as ul } from "react/jsx-runtime";
-import { createContext as Re, useMemo as H, useState as p, useReducer as He, useCallback as K, useEffect as ge, useContext as We, useRef as Ie } from "react";
-import { signInWithCustomToken as ze, signOut as kl, onAuthStateChanged as Oe, GoogleAuthProvider as de, signInWithPopup as Ve, linkWithCredential as Xe, signInWithEmailAndPassword as qe } from "firebase/auth";
+import { createContext as He, useMemo as H, useState as p, useReducer as We, useCallback as K, useEffect as ve, useContext as ze, useRef as Ie } from "react";
+import { signInWithCustomToken as Oe, signOut as kl, onAuthStateChanged as Ve, GoogleAuthProvider as de, signInWithPopup as Xe, linkWithCredential as qe, signInWithEmailAndPassword as Ue } from "firebase/auth";
 import { onSnapshot as Je, doc as Qe } from "firebase/firestore";
-import { f as ve, r as Ue, l as Ye, i as ue, s as Ze, G as Ke, m as pe, e as lt, k as et, D as pl, V as J, E as Bl, d as tt, p as at } from "./importXlsx-CJnpy3vO.js";
-const fe = Re(null);
-function dt({
+import { f as fe, r as Ye, l as Ze, i as ue, n as Ke, G as lt, m as pe, e as et, k as tt, D as pl, V as U, E as Bl, s as he, d as at, p as st } from "./importXlsx-DXmZf4c3.js";
+const Ne = He(null);
+function ut({
   auth: n,
   functions: u,
   accountsDb: S = null,
   targetAppAuth: $ = null,
-  appId: j = null,
+  appId: x = null,
   isConfigured: Y = !!(n && u),
   children: ml
 }) {
-  const x = H(
-    () => u ? ve(u) : null,
+  const j = H(
+    () => u ? fe(u) : null,
     [u]
   ), [b, m] = p(() => ({
     user: null,
@@ -23,23 +23,23 @@ function dt({
     claims: null,
     profileState: Y ? "loading" : "signed-out",
     loading: Y
-  })), [P, L] = He(Ue, Ye), W = K(
+  })), [P, L] = We(Ye, Ze), W = K(
     async (o, N = !1) => {
-      if (x)
+      if (j)
         try {
           N && await o.getIdToken(!0);
-          const g = await x.getMyAccess(j);
+          const g = await j.getMyAccess(x);
           g.claimsSynced && await o.getIdToken(!0);
           let C = null;
-          if (g.exists && g.account && $ && j)
+          if (g.exists && g.account && $ && x)
             if (ue({
               profileState: "ready",
               account: g.account,
-              appId: j,
+              appId: x,
               appConfig: g.appConfig
             }).allowed) {
-              const I = await x.issueAppToken(j);
-              await ze($, I.customToken), C = I.claims;
+              const z = await j.issueAppToken(x);
+              await Oe($, z.customToken), C = z.claims;
             } else $.currentUser && await kl($).catch(() => {
             });
           else
@@ -63,10 +63,10 @@ function dt({
           });
         }
     },
-    [x, j, $]
+    [j, x, $]
   );
-  ge(() => {
-    if (!Y || !n || !x) {
+  ve(() => {
+    if (!Y || !n || !j) {
       m({
         user: null,
         account: null,
@@ -78,7 +78,7 @@ function dt({
       return;
     }
     let o = !1, N = null, g = null;
-    const C = Oe(
+    const C = Ve(
       n,
       (G) => {
         if (N == null || N(), N = null, g = null, !o) {
@@ -93,16 +93,16 @@ function dt({
             });
             return;
           }
-          m((I) => ({
-            ...I,
+          m((z) => ({
+            ...z,
             user: G,
             profileState: "loading",
             loading: !0
           })), W(G, !1), S && (N = Je(
             Qe(S, "accounts", G.uid),
-            (I) => {
-              if (o || !I.exists()) return;
-              const il = I.data(), bl = typeof il.claimsVersion == "number" ? il.claimsVersion : 1;
+            (z) => {
+              if (o || !z.exists()) return;
+              const il = z.data(), bl = typeof il.claimsVersion == "number" ? il.claimsVersion : 1;
               g !== null && bl !== g && W(G, !0), g = bl;
             },
             () => {
@@ -124,28 +124,28 @@ function dt({
     return () => {
       o = !0, N == null || N(), C();
     };
-  }, [Y, n, x, S, W]);
+  }, [Y, n, j, S, W]);
   const B = H(
     () => ue({
       profileState: b.profileState,
       account: b.account,
-      appId: j,
+      appId: x,
       appConfig: b.appConfig
     }),
-    [b.profileState, b.account, j, b.appConfig]
+    [b.profileState, b.account, x, b.appConfig]
   ), ll = K(async () => {
     if (!(!n || P.pendingCredential)) {
       L({ type: "set-error", error: null });
       try {
         const o = new de();
-        o.setCustomParameters({ prompt: "select_account" }), await Ze({
+        o.setCustomParameters({ prompt: "select_account" }), await Ke({
           auth: n,
           provider: o,
-          signInWithPopup: Ve,
+          signInWithPopup: Xe,
           credentialFromError: de.credentialFromError
         }), L({ type: "google-login-succeeded" });
       } catch (o) {
-        if (o instanceof Ke)
+        if (o instanceof lt)
           L({ type: "link-required", credential: o.credential, email: o.email });
         else {
           const N = o;
@@ -159,13 +159,13 @@ function dt({
       if (n) {
         L({ type: "set-error", error: null });
         try {
-          await lt({
+          await et({
             auth: n,
             email: o,
             password: N,
             pendingCredential: P.pendingCredential,
-            signInWithEmailAndPassword: qe,
-            linkWithCredential: Xe,
+            signInWithEmailAndPassword: Ue,
+            linkWithCredential: qe,
             signOut: kl
           }), L({ type: "password-login-succeeded" });
         } catch (g) {
@@ -197,13 +197,13 @@ function dt({
       isSuperAdmin: B.isSuperAdmin,
       isAppAdmin: B.isAppAdmin,
       pendingGoogleEmail: P.pendingEmail,
-      hasModule: (o) => et(B, o),
+      hasModule: (o) => tt(B, o),
       loginWithGoogle: ll,
       loginWithPassword: al,
       cancelGoogleLink: sl,
       logout: nl,
       refreshAccess: T,
-      client: x
+      client: j
     }),
     [
       b.user,
@@ -219,18 +219,18 @@ function dt({
       sl,
       nl,
       T,
-      x
+      j
     ]
   );
-  return /* @__PURE__ */ t(fe.Provider, { value: Cl, children: ml });
+  return /* @__PURE__ */ t(Ne.Provider, { value: Cl, children: ml });
 }
-function ut() {
-  const n = We(fe);
+function pt() {
+  const n = ze(Ne);
   if (!n) throw new Error("useLtpsAuth must be used within LtpsAuthProvider");
   return n;
 }
-const Gl = "__custom__", he = 4;
-function me(n, u) {
+const Gl = "__custom__", me = 4;
+function be(n, u) {
   const S = n.trim();
   return u === Gl ? S.toLowerCase() : `${S}@${u}`.toLowerCase();
 }
@@ -239,13 +239,13 @@ function hl(n) {
   const u = n.roles.find((S) => !S.isAdmin);
   return (u == null ? void 0 : u.key) || n.roles[0].key;
 }
-function Q(n, u) {
+function J(n, u) {
   return (n == null ? void 0 : n.roles.find((S) => S.key === u)) || null;
 }
-function U(n, u) {
+function Q(n, u) {
   return n && typeof n == "object" && "message" in n && typeof n.message == "string" ? n.message : u;
 }
-const be = {
+const ge = {
   校長室: { bg: "#F2EAF9", fg: "#5B3A82" },
   教務處: { bg: "#E6F1F8", fg: "#0F4C66" },
   學務處: { bg: "#FFF4DC", fg: "#8A5A00" },
@@ -256,33 +256,33 @@ const be = {
   幼兒園: { bg: "#FBEAE2", fg: "#823D1E" },
   其他: { bg: "#EDEAE2", fg: "#545A54" }
 };
-function st(n) {
-  return be[n || "其他"] || be.其他;
+function nt(n) {
+  return ge[n || "其他"] || ge.其他;
 }
-function pt({
+function ht({
   mode: n = "app",
   appId: u = "finance",
   functions: S = null,
   client: $ = null,
-  currentUid: j = null,
+  currentUid: x = null,
   hubUrl: Y,
   xlsxModule: ml,
-  title: x,
+  title: j,
   subtitle: b
 }) {
   var te, ae;
   const m = H(
-    () => $ || (S ? ve(S) : null),
+    () => $ || (S ? fe(S) : null),
     [$, S]
-  ), [P, L] = p(!0), [W, B] = p(null), [ll, al] = p(!1), [sl, nl] = p(n === "hub"), [T, Cl] = p([]), [o, N] = p(u), [g, C] = p(pl[u] || null), [G, I] = p([]), [il, bl] = p([]), [gl, _l] = p(""), [el, wl] = p("ALL"), [_, tl] = p("all"), [Rl, M] = p(null), [Hl, E] = p(null), [vl, R] = p(null), [Ne, Wl] = p(null), [rl, fl] = p(null), [Nl, Sl] = p(null), [w, V] = p(null), [ye, Il] = p(null), [Ae, yl] = p(!1), [y, X] = p(() => ({
+  ), [P, L] = p(!0), [W, B] = p(null), [ll, al] = p(!1), [sl, nl] = p(n === "hub"), [T, Cl] = p([]), [o, N] = p(u), [g, C] = p(pl[u] || null), [G, z] = p([]), [il, bl] = p([]), [gl, _l] = p(""), [el, wl] = p("ALL"), [_, tl] = p("all"), [Rl, M] = p(null), [Hl, E] = p(null), [vl, R] = p(null), [ye, Wl] = p(null), [rl, fl] = p(null), [Nl, Sl] = p(null), [w, V] = p(null), [Ae, zl] = p(null), [ke, yl] = p(!1), [y, X] = p(() => ({
     name: "",
     emailLocal: "",
     emailDomain: Bl[0],
-    dept: J[0],
+    dept: U[0],
     jobTitle: "",
     role: hl(pl[u] || null),
     modules: []
-  })), [ke, zl] = p(null), [Ol, Vl] = p(!1), [Xl, El] = p(null), [A, ol] = p(null), [q, ql] = p(u), [Ll, Tl] = p("editor"), [Jl, Ml] = p([]), [Ce, Fl] = p(null), Ql = Ie(null), [k, cl] = p(null), z = K(async () => {
+  })), [Ce, Il] = p(null), [Ol, Vl] = p(!1), [Xl, El] = p(null), [A, ol] = p(null), [q, ql] = p(u), [Ll, Tl] = p("editor"), [Ul, Ml] = p([]), [we, Fl] = p(null), Jl = Ie(null), [k, cl] = p(null), I = K(async () => {
     if (!m) {
       L(!1), B("尚未連接校級帳號管理服務。");
       return;
@@ -296,17 +296,17 @@ function pt({
         a && (C(a), N(a.id));
       } else {
         const l = await m.listAppAccounts(u);
-        al(l.canManage), nl(l.isSuperAdmin), C(l.appConfig), I(l.accounts);
+        al(l.canManage), nl(l.isSuperAdmin), C(l.appConfig), z(l.accounts);
       }
     } catch (l) {
-      B(U(l, "無法載入帳號資料，請確認您的存取權限或稍後再試。"));
+      B(Q(l, "無法載入帳號資料，請確認您的存取權限或稍後再試。"));
     } finally {
       L(!1);
     }
   }, [m, n, u, o]);
-  ge(() => {
-    z();
-  }, [z]);
+  ve(() => {
+    I();
+  }, [I]);
   const c = H(() => n === "hub" ? T.find((l) => l.id === o) || g || pl[o] || null : g || pl[u] || null, [n, T, o, g, u]), D = H(() => n === "hub" ? il.map((l) => {
     var a;
     return {
@@ -329,46 +329,46 @@ function pt({
     }).length, e = D.filter((r) => {
       var v;
       if (r.globalStatus !== "active" || ((v = r.appAccess) == null ? void 0 : v.status) !== "active") return !1;
-      const d = Q(c, r.appAccess.role);
+      const d = J(c, r.appAccess.role);
       return !!(d != null && d.isAdmin || r.isSuperAdmin);
     }).length, i = l - a;
     return { total: l, active: a, admins: e, disabled: i };
-  }, [D, n, c]), Ul = H(() => {
+  }, [D, n, c]), Ql = H(() => {
     const l = gl.trim().toLowerCase();
     return D.filter((a) => {
       var r, d, v;
       if (el !== "ALL" && (a.dept || "其他") !== el) return !1;
-      const e = n === "hub" ? a.globalStatus === "active" : a.globalStatus === "active" && ((r = a.appAccess) == null ? void 0 : r.status) === "active", i = n === "hub" ? a.isSuperAdmin : !!((v = Q(c, (d = a.appAccess) == null ? void 0 : d.role)) != null && v.isAdmin || a.isSuperAdmin);
+      const e = n === "hub" ? a.globalStatus === "active" : a.globalStatus === "active" && ((r = a.appAccess) == null ? void 0 : r.status) === "active", i = n === "hub" ? a.isSuperAdmin : !!((v = J(c, (d = a.appAccess) == null ? void 0 : d.role)) != null && v.isAdmin || a.isSuperAdmin);
       return _ === "active" && !e || _ === "disabled" && e || _ === "admin" && (!e || !i) ? !1 : l ? a.name.toLowerCase().includes(l) || a.email.toLowerCase().includes(l) || (a.dept || "").toLowerCase().includes(l) || (a.jobTitle || "").toLowerCase().includes(l) : !0;
     });
   }, [D, gl, el, _, n, c]), Yl = H(() => {
     const l = /* @__PURE__ */ new Map();
-    J.forEach((e, i) => l.set(e, i));
+    U.forEach((e, i) => l.set(e, i));
     const a = /* @__PURE__ */ new Map();
-    return Ul.forEach((e) => {
+    return Ql.forEach((e) => {
       const i = e.dept || "其他", r = a.get(i) || [];
       r.push(e), a.set(i, r);
     }), Array.from(a.entries()).sort(([e], [i]) => {
       const r = l.has(e) ? l.get(e) : 99, d = l.has(i) ? l.get(i) : 99;
       return r !== d ? r - d : e.localeCompare(i, "zh-Hant");
     }).map(([e, i]) => ({ dept: e, items: i }));
-  }, [Ul]), Zl = H(() => {
+  }, [Ql]), Zl = H(() => {
     const l = /* @__PURE__ */ new Set();
-    return D.forEach((a) => l.add(a.dept || "其他")), J.filter((a) => l.has(a));
-  }, [D]), we = () => {
-    El(null), zl(null), X({
+    return D.forEach((a) => l.add(a.dept || "其他")), U.filter((a) => l.has(a));
+  }, [D]), Se = () => {
+    El(null), Il(null), X({
       name: "",
       emailLocal: "",
       emailDomain: Bl[0],
-      dept: J[0],
+      dept: U[0],
       jobTitle: "",
       role: hl(c),
       modules: []
     }), yl(!0);
-  }, Se = async () => {
+  }, Ee = async () => {
     if (!m) return;
     Vl(!0), El(null), E(null);
-    const l = me(y.emailLocal, y.emailDomain);
+    const l = be(y.emailLocal, y.emailDomain);
     try {
       const a = n === "app" ? u : o, e = await m.createAccount({
         appId: a,
@@ -381,22 +381,22 @@ function pt({
       });
       yl(!1), E(
         e.attachedExisting ? `已為既有校內帳號（${l}）開通「${(c == null ? void 0 : c.shortName) || a}」權限。` : `帳號 ${l} 已建立，現在可使用 Google 帳號登入系統。`
-      ), await z();
+      ), await I();
     } catch (a) {
-      El(U(a, "新增帳號失敗，請檢查欄位後再試。"));
+      El(Q(a, "新增帳號失敗，請檢查欄位後再試。"));
     } finally {
       Vl(!1);
     }
-  }, Ee = (l) => {
+  }, Le = (l) => {
     var a, e;
-    M(null), E(null), Sl(l.uid), Il(null), V({
+    M(null), E(null), Sl(l.uid), zl(null), V({
       name: l.name,
-      dept: l.dept || J[0],
+      dept: l.dept || U[0],
       jobTitle: l.jobTitle || "",
       role: ((a = l.appAccess) == null ? void 0 : a.role) || hl(c),
       modules: [...((e = l.appAccess) == null ? void 0 : e.modules) || []]
     });
-  }, Le = async () => {
+  }, Te = async () => {
     if (!(!m || !Nl || !w)) {
       R(Nl), M(null), E(null);
       try {
@@ -407,9 +407,9 @@ function pt({
           dept: w.dept,
           jobTitle: w.jobTitle,
           ...n === "app" ? { role: w.role, modules: w.modules } : {}
-        }), Sl(null), V(null), E("帳號資料與權限已更新。"), await z();
+        }), Sl(null), V(null), E("帳號資料與權限已更新。"), await I();
       } catch (l) {
-        M(U(l, "更新失敗，請稍後再試。"));
+        M(Q(l, "更新失敗，請稍後再試。"));
       } finally {
         R(null);
       }
@@ -418,9 +418,9 @@ function pt({
     if (m) {
       R(l), M(null), E(null);
       try {
-        await m.setAppStatus({ uid: l, appId: a, status: e }), E(e === "disabled" ? "已停用該帳號在本系統的權限（不影響其他校務系統）。" : "已重新啟用該帳號在本系統的權限。"), await z();
+        await m.setAppStatus({ uid: l, appId: a, status: e }), E(e === "disabled" ? "已停用該帳號在本系統的權限（不影響其他校務系統）。" : "已重新啟用該帳號在本系統的權限。"), await I();
       } catch (i) {
-        M(U(i, "狀態更新失敗。"));
+        M(Q(i, "狀態更新失敗。"));
       } finally {
         R(null);
       }
@@ -429,36 +429,36 @@ function pt({
     if (m) {
       R(l), M(null), E(null);
       try {
-        await m.setGlobalStatus({ uid: l, status: a }), E(a === "disabled" ? "已執行全校停用並撤銷登入工作階段。" : "已重新啟用全校帳號。"), await z();
+        await m.setGlobalStatus({ uid: l, status: a }), E(a === "disabled" ? "已執行全校停用並撤銷登入工作階段。" : "已重新啟用全校帳號。"), await I();
       } catch (e) {
-        M(U(e, "全校狀態更新失敗。"));
+        M(Q(e, "全校狀態更新失敗。"));
       } finally {
         R(null);
       }
     }
-  }, Te = async (l, a) => {
+  }, Me = async (l, a) => {
     if (m) {
       R(l), M(null), E(null);
       try {
-        await m.setSuperAdmin({ uid: l, isSuperAdmin: a }), E(a ? "已授予校級超級管理員身分。" : "已移除校級超級管理員身分。"), await z();
+        await m.setSuperAdmin({ uid: l, isSuperAdmin: a }), E(a ? "已授予校級超級管理員身分。" : "已移除校級超級管理員身分。"), await I();
       } catch (e) {
-        M(U(e, "校級超管設定失敗。"));
+        M(Q(e, "校級超管設定失敗。"));
       } finally {
         R(null);
       }
     }
-  }, Me = (l, a) => {
+  }, Fe = (l, a) => {
     var r;
     const e = T.find((d) => d.id === o) || T[0];
     if (!e) return;
     const i = (r = l.apps) == null ? void 0 : r[e.id];
     ol(l), ql(e.id), Tl((i == null ? void 0 : i.role) || hl(e)), Ml([...(i == null ? void 0 : i.modules) || []]), Fl(null);
-  }, Fe = (l) => {
+  }, $e = (l) => {
     var i;
     ql(l);
     const a = T.find((r) => r.id === l) || null, e = (i = A == null ? void 0 : A.apps) == null ? void 0 : i[l];
     Tl((e == null ? void 0 : e.role) || hl(a)), Ml([...(e == null ? void 0 : e.modules) || []]), Fl(null);
-  }, $e = async () => {
+  }, Pe = async () => {
     var l, a;
     if (!(!m || !A)) {
       R(A.uid), M(null), E(null);
@@ -467,17 +467,17 @@ function pt({
           uid: A.uid,
           appId: q,
           name: A.name,
-          dept: A.dept || J[0],
+          dept: A.dept || U[0],
           jobTitle: A.jobTitle || "",
           role: Ll,
-          modules: Jl
+          modules: Ul
         }), ((a = (l = A.apps) == null ? void 0 : l[q]) == null ? void 0 : a.status) === "disabled" && await m.setAppStatus({
           uid: A.uid,
           appId: q,
           status: "active"
-        }), ol(null), E("已更新該帳號的系統權限並同步憑證。"), await z();
+        }), ol(null), E("已更新該帳號的系統權限並同步憑證。"), await I();
       } catch (e) {
-        M(U(e, "儲存系統權限失敗。"));
+        M(Q(e, "儲存系統權限失敗。"));
       } finally {
         R(null);
       }
@@ -486,30 +486,30 @@ function pt({
     if (ml) return ml;
     const l = await import("xlsx");
     return l.default || l;
-  }, Pe = async () => {
+  }, De = async () => {
     if (c)
       try {
-        const l = await ee(), a = tt(c, l);
+        const l = await ee(), a = at(c, l);
         l.writeFile(a, `${c.shortName || c.id}-帳號匯入範本.xlsx`);
       } catch {
         M("無法載入 Excel 匯出套件（xlsx），請確認已安裝相依套件。");
       }
-  }, De = async (l) => {
+  }, xe = async (l) => {
     var e;
     const a = (e = l.target.files) == null ? void 0 : e[0];
     if (l.target.value = "", !(!a || !m)) {
       cl({ status: "parsing" }), M(null), E(null);
       try {
-        const i = await ee(), r = await a.arrayBuffer(), d = i.read(r, { type: "array" }), v = at(d, i);
+        const i = await ee(), r = await a.arrayBuffer(), d = i.read(r, { type: "array" }), v = st(d, i);
         if (v.error) {
           cl({ status: "error", error: v.error });
           return;
         }
         cl({ status: "uploading" });
         const F = n === "app" ? u : o, dl = await m.importAccounts({ appId: F, rows: v.rows });
-        cl({ status: "done", results: dl.results }), await z();
+        cl({ status: "done", results: dl.results }), await I();
       } catch (i) {
-        cl({ status: "error", error: U(i, "匯入失敗，請確認檔案格式後再試。") });
+        cl({ status: "error", error: Q(i, "匯入失敗，請確認檔案格式後再試。") });
       }
     }
   }, je = (l, a) => {
@@ -517,7 +517,7 @@ function pt({
     const e = a.map((d) => {
       var v;
       return ((v = l == null ? void 0 : l.modules.find((F) => F.key === d)) == null ? void 0 : v.label) || d;
-    }), i = e.slice(0, he), r = e.slice(he);
+    }), i = e.slice(0, me), r = e.slice(me);
     return /* @__PURE__ */ s(ul, { children: [
       i.map((d) => /* @__PURE__ */ t("span", { className: "ltps-ah-badge ltps-ah-badge-accent", children: d }, d)),
       r.length > 0 && /* @__PURE__ */ s("span", { className: "ltps-ah-badge ltps-ah-badge-neutral", title: r.join("、"), children: [
@@ -547,17 +547,17 @@ function pt({
         /* @__PURE__ */ t("div", { children: r.desc || "此模組無額外說明" })
       ] }) : "點選左側模組即可勾選並查看功能說明" })
     ] });
-  }, xe = x || (n === "hub" ? "全校教職員帳號與權限管理" : `${(c == null ? void 0 : c.shortName) || u} 帳號管理`), Be = b || (n === "hub" ? "統一管理全校教職員主檔、跨系統權限指派、校級超管與離職全校停權。" : "由全校統一帳號中心提供；本頁異動僅影響本系統權限，不影響教職員在其他校務系統的登入。"), Z = T.find((l) => l.id === q) || null, Pl = Q(Z, Ll), Dl = Q(c, y.role), jl = Q(c, w == null ? void 0 : w.role);
+  }, Be = j || (n === "hub" ? "全校教職員帳號與權限管理" : `${(c == null ? void 0 : c.shortName) || u} 帳號管理`), Ge = b || (n === "hub" ? "統一管理全校教職員主檔、跨系統權限指派、校級超管與離職全校停權。" : "由全校統一帳號中心提供；本頁異動僅影響本系統權限，不影響教職員在其他校務系統的登入。"), Z = T.find((l) => l.id === q) || null, Pl = J(Z, Ll), Dl = J(c, y.role), xl = J(c, w == null ? void 0 : w.role);
   return /* @__PURE__ */ s("div", { className: "ltps-ah-root", children: [
     /* @__PURE__ */ s("div", { className: "ltps-ah-header", children: [
       /* @__PURE__ */ s("div", { children: [
-        /* @__PURE__ */ t("h2", { className: "ltps-ah-title", children: xe }),
-        /* @__PURE__ */ t("p", { className: "ltps-ah-subtitle", children: Be })
+        /* @__PURE__ */ t("h2", { className: "ltps-ah-title", children: Be }),
+        /* @__PURE__ */ t("p", { className: "ltps-ah-subtitle", children: Ge })
       ] }),
       /* @__PURE__ */ s("div", { className: "ltps-ah-actions", children: [
         ll && /* @__PURE__ */ s(ul, { children: [
-          /* @__PURE__ */ t("button", { type: "button", className: "ltps-ah-btn ltps-ah-btn-primary", onClick: we, children: "＋ 新增帳號" }),
-          /* @__PURE__ */ t("button", { type: "button", className: "ltps-ah-btn", onClick: () => void Pe(), children: "下載範例檔" }),
+          /* @__PURE__ */ t("button", { type: "button", className: "ltps-ah-btn ltps-ah-btn-primary", onClick: Se, children: "＋ 新增帳號" }),
+          /* @__PURE__ */ t("button", { type: "button", className: "ltps-ah-btn", onClick: () => void De(), children: "下載範例檔" }),
           /* @__PURE__ */ t(
             "button",
             {
@@ -565,7 +565,7 @@ function pt({
               className: "ltps-ah-btn",
               onClick: () => {
                 var l;
-                return (l = Ql.current) == null ? void 0 : l.click();
+                return (l = Jl.current) == null ? void 0 : l.click();
               },
               disabled: (k == null ? void 0 : k.status) === "parsing" || (k == null ? void 0 : k.status) === "uploading",
               children: "匯入 Excel"
@@ -574,15 +574,24 @@ function pt({
           /* @__PURE__ */ t(
             "input",
             {
-              ref: Ql,
+              ref: Jl,
               type: "file",
               accept: ".xlsx,.xls",
               style: { display: "none" },
-              onChange: (l) => void De(l)
+              onChange: (l) => void xe(l)
             }
           )
         ] }),
-        n === "app" && sl && Y && /* @__PURE__ */ t("a", { className: "ltps-ah-btn", href: Y, target: "_blank", rel: "noreferrer", children: "開啟全校帳號管理後台 ↗" })
+        n === "app" && sl && he(Y) && /* @__PURE__ */ t(
+          "a",
+          {
+            className: "ltps-ah-btn",
+            href: he(Y) || void 0,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            children: "開啟全校帳號管理後台 ↗"
+          }
+        )
       ] })
     ] }),
     !ll && !P && !W && /* @__PURE__ */ t("div", { className: "ltps-ah-banner ltps-ah-banner-info", children: "目前為唯讀檢視模式；新增、編輯或停用帳號需具備本系統管理者或校級超級管理員身分。" }),
@@ -767,7 +776,7 @@ function pt({
       ] }),
       a.map((e) => {
         var ne, ie, re;
-        const i = !!(j && e.uid === j), r = vl === e.uid, d = Nl === e.uid, v = e.globalStatus !== "active", F = n === "app" && ((ne = e.appAccess) == null ? void 0 : ne.status) !== "active", dl = !sl && e.isSuperAdmin, se = st(e.dept), Ge = (e.name || e.email || "?").trim().slice(0, 1).toUpperCase();
+        const i = !!(x && e.uid === x), r = vl === e.uid, d = Nl === e.uid, v = e.globalStatus !== "active", F = n === "app" && ((ne = e.appAccess) == null ? void 0 : ne.status) !== "active", dl = !sl && e.isSuperAdmin, se = nt(e.dept), _e = (e.name || e.email || "?").trim().slice(0, 1).toUpperCase();
         return /* @__PURE__ */ s(
           "div",
           {
@@ -781,7 +790,7 @@ function pt({
                       className: "ltps-ah-avatar",
                       style: { background: se.bg, color: se.fg },
                       "aria-hidden": "true",
-                      children: Ge
+                      children: _e
                     }
                   ),
                   /* @__PURE__ */ s("div", { className: "ltps-ah-person", children: [
@@ -806,7 +815,7 @@ function pt({
                             }).catch(() => {
                             });
                           },
-                          children: Ne === e.uid ? "✓ 已複製" : "複製"
+                          children: ye === e.uid ? "✓ 已複製" : "複製"
                         }
                       )
                     ] })
@@ -814,22 +823,22 @@ function pt({
                 ] }),
                 /* @__PURE__ */ s("div", { className: "ltps-ah-badges", children: [
                   n === "app" && e.appAccess && /* @__PURE__ */ s(ul, { children: [
-                    /* @__PURE__ */ t("span", { className: "ltps-ah-badge ltps-ah-badge-neutral", children: ((ie = Q(c, e.appAccess.role)) == null ? void 0 : ie.label) || e.appAccess.role }),
-                    (re = Q(c, e.appAccess.role)) != null && re.isAdmin ? /* @__PURE__ */ t("span", { className: "ltps-ah-badge ltps-ah-badge-accent", children: "全部模組" }) : je(c, e.appAccess.modules)
+                    /* @__PURE__ */ t("span", { className: "ltps-ah-badge ltps-ah-badge-neutral", children: ((ie = J(c, e.appAccess.role)) == null ? void 0 : ie.label) || e.appAccess.role }),
+                    (re = J(c, e.appAccess.role)) != null && re.isAdmin ? /* @__PURE__ */ t("span", { className: "ltps-ah-badge ltps-ah-badge-accent", children: "全部模組" }) : je(c, e.appAccess.modules)
                   ] }),
                   n === "hub" && Object.entries(e.allApps).map(([h, f]) => {
                     var ce;
-                    const O = T.find((_e) => _e.id === h) || pl[h] || null, oe = ((ce = Q(O, f.role)) == null ? void 0 : ce.label) || f.role, xl = f.status === "active";
+                    const O = T.find((Re) => Re.id === h) || pl[h] || null, oe = ((ce = J(O, f.role)) == null ? void 0 : ce.label) || f.role, jl = f.status === "active";
                     return /* @__PURE__ */ s(
                       "span",
                       {
-                        className: `ltps-ah-badge ${xl ? "ltps-ah-badge-accent" : "ltps-ah-badge-neutral"}`,
-                        title: `${(O == null ? void 0 : O.name) || h}：${oe}（${xl ? "啟用" : "停權"}）`,
+                        className: `ltps-ah-badge ${jl ? "ltps-ah-badge-accent" : "ltps-ah-badge-neutral"}`,
+                        title: `${(O == null ? void 0 : O.name) || h}：${oe}（${jl ? "啟用" : "停權"}）`,
                         children: [
                           (O == null ? void 0 : O.shortName) || h,
                           " · ",
                           oe,
-                          xl ? "" : " (停)"
+                          jl ? "" : " (停)"
                         ]
                       },
                       h
@@ -844,7 +853,7 @@ function pt({
                       className: "ltps-ah-btn ltps-ah-btn-sm",
                       disabled: r || dl,
                       title: dl ? "系統管理者無法修改校級超級管理員" : "編輯資料與權限",
-                      onClick: () => Ee(e),
+                      onClick: () => Le(e),
                       children: "編輯"
                     }
                   ),
@@ -872,7 +881,7 @@ function pt({
                         type: "button",
                         className: "ltps-ah-btn ltps-ah-btn-sm",
                         disabled: r,
-                        onClick: () => Me({ ...e, apps: e.allApps }),
+                        onClick: () => Fe({ ...e, apps: e.allApps }),
                         children: "指派系統"
                       }
                     ),
@@ -882,7 +891,7 @@ function pt({
                         type: "button",
                         className: "ltps-ah-btn ltps-ah-btn-sm",
                         disabled: r || e.isBootstrap || i && e.isSuperAdmin,
-                        onClick: () => void Te(e.uid, !e.isSuperAdmin),
+                        onClick: () => void Me(e.uid, !e.isSuperAdmin),
                         children: e.isSuperAdmin ? "取消超管" : "設為超管"
                       }
                     ),
@@ -922,7 +931,7 @@ function pt({
                         className: "ltps-ah-select",
                         value: w.dept,
                         onChange: (h) => V((f) => f && { ...f, dept: h.target.value }),
-                        children: J.map((h) => /* @__PURE__ */ t("option", { value: h, children: h }, h))
+                        children: U.map((h) => /* @__PURE__ */ t("option", { value: h, children: h }, h))
                       }
                     )
                   ] }),
@@ -951,20 +960,20 @@ function pt({
                     )) })
                   ] })
                 ] }),
-                n === "app" && (jl == null ? void 0 : jl.supportsModules) && /* @__PURE__ */ s("div", { children: [
+                n === "app" && (xl == null ? void 0 : xl.supportsModules) && /* @__PURE__ */ s("div", { children: [
                   /* @__PURE__ */ t("label", { className: "ltps-ah-label", children: "負責模組" }),
                   $l(
                     c,
                     w.modules,
                     (h) => {
-                      Il(h), V(
+                      zl(h), V(
                         (f) => f && {
                           ...f,
                           modules: f.modules.includes(h) ? f.modules.filter((O) => O !== h) : [...f.modules, h]
                         }
                       );
                     },
-                    ye
+                    Ae
                   )
                 ] }),
                 /* @__PURE__ */ s("div", { className: "ltps-ah-actions", style: { justifyContent: "flex-end" }, children: [
@@ -985,7 +994,7 @@ function pt({
                       type: "button",
                       className: "ltps-ah-btn ltps-ah-btn-primary ltps-ah-btn-sm",
                       disabled: r,
-                      onClick: () => void Le(),
+                      onClick: () => void Te(),
                       children: r ? "儲存中…" : "儲存變更"
                     }
                   )
@@ -997,7 +1006,7 @@ function pt({
         );
       })
     ] }, l)),
-    Ae && /* @__PURE__ */ t("div", { className: "ltps-ah-modal-backdrop", role: "dialog", "aria-modal": "true", "aria-label": "新增帳號", children: /* @__PURE__ */ s("div", { className: "ltps-ah-modal", children: [
+    ke && /* @__PURE__ */ t("div", { className: "ltps-ah-modal-backdrop", role: "dialog", "aria-modal": "true", "aria-label": "新增帳號", children: /* @__PURE__ */ s("div", { className: "ltps-ah-modal", children: [
       /* @__PURE__ */ s("div", { className: "ltps-ah-modal-header", children: [
         /* @__PURE__ */ s("strong", { style: { fontSize: 15 }, children: [
           "新增帳號（",
@@ -1059,7 +1068,7 @@ function pt({
             ] }),
             y.emailLocal.trim() && /* @__PURE__ */ s("div", { style: { fontSize: 11.5, color: "var(--ltps-ah-ink-muted)", marginTop: 4 }, children: [
               "將使用帳號：",
-              me(y.emailLocal, y.emailDomain)
+              be(y.emailLocal, y.emailDomain)
             ] })
           ] }),
           /* @__PURE__ */ s("div", { children: [
@@ -1071,7 +1080,7 @@ function pt({
                 className: "ltps-ah-select",
                 value: y.dept,
                 onChange: (l) => X((a) => ({ ...a, dept: l.target.value })),
-                children: J.map((l) => /* @__PURE__ */ t("option", { value: l, children: l }, l))
+                children: U.map((l) => /* @__PURE__ */ t("option", { value: l, children: l }, l))
               }
             )
           ] }),
@@ -1112,12 +1121,12 @@ function pt({
             c,
             y.modules,
             (l) => {
-              zl(l), X((a) => ({
+              Il(l), X((a) => ({
                 ...a,
                 modules: a.modules.includes(l) ? a.modules.filter((e) => e !== l) : [...a.modules, l]
               }));
             },
-            ke
+            Ce
           )
         ] }),
         Xl && /* @__PURE__ */ s("div", { className: "ltps-ah-banner ltps-ah-banner-error", children: [
@@ -1133,7 +1142,7 @@ function pt({
             type: "button",
             className: "ltps-ah-btn ltps-ah-btn-primary",
             disabled: Ol,
-            onClick: () => void Se(),
+            onClick: () => void Ee(),
             children: Ol ? "處理中…" : "確認建立"
           }
         )
@@ -1159,7 +1168,7 @@ function pt({
               {
                 className: "ltps-ah-select",
                 value: q,
-                onChange: (l) => Fe(l.target.value),
+                onChange: (l) => $e(l.target.value),
                 children: T.map((l) => /* @__PURE__ */ s("option", { value: l.id, children: [
                   l.name,
                   "（",
@@ -1187,13 +1196,13 @@ function pt({
           /* @__PURE__ */ t("label", { className: "ltps-ah-label", children: "負責模組" }),
           $l(
             Z,
-            Jl,
+            Ul,
             (l) => {
               Fl(l), Ml(
                 (a) => a.includes(l) ? a.filter((e) => e !== l) : [...a, l]
               );
             },
-            Ce
+            we
           )
         ] }),
         ((ae = (te = A.apps) == null ? void 0 : te[q]) == null ? void 0 : ae.status) === "active" && /* @__PURE__ */ t("div", { style: { marginTop: 12 }, children: /* @__PURE__ */ s(
@@ -1221,7 +1230,7 @@ function pt({
             type: "button",
             className: "ltps-ah-btn ltps-ah-btn-primary",
             disabled: vl === A.uid,
-            onClick: () => void $e(),
+            onClick: () => void Pe(),
             children: "儲存權限"
           }
         )
@@ -1270,7 +1279,7 @@ function pt({
   ] });
 }
 export {
-  pt as L,
-  dt as a,
-  ut as u
+  ht as L,
+  ut as a,
+  pt as u
 };

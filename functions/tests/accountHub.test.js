@@ -358,3 +358,29 @@ describe('方案 B 跨專案 Token Broker（tokenBroker.cjs）', () => {
   });
 });
 
+describe('validateAppDefinition 系統網址安全性防線', () => {
+  const baseApp = {
+    id: 'music',
+    name: '音樂排課系統',
+    shortName: '音樂排課',
+    targetProjectId: 'music-scheduling',
+    roles: [{ key: 'admin', label: '管理者', shortCode: 'a', isAdmin: true }],
+    modules: [],
+  };
+
+  it('允許空的系統網址、https:// 正式網址與本機 http://localhost', () => {
+    expect(validateAppDefinition({ ...baseApp, url: '' }).valid).toBe(true);
+    expect(validateAppDefinition({ ...baseApp, url: 'https://campus-patrol.mihsia.workers.dev' }).valid).toBe(true);
+    expect(validateAppDefinition({ ...baseApp, url: 'http://localhost:5173' }).valid).toBe(true);
+  });
+
+  it('嚴格阻擋 javascript:、data:、ftp: 與非安全 http 外部網址（防 Stored XSS）', () => {
+    expect(validateAppDefinition({ ...baseApp, url: 'javascript:alert(1)' }).valid).toBe(false);
+    expect(validateAppDefinition({ ...baseApp, url: 'data:text/html,<script>alert(1)</script>' }).valid).toBe(false);
+    expect(validateAppDefinition({ ...baseApp, url: 'ftp://example.com' }).valid).toBe(false);
+    expect(validateAppDefinition({ ...baseApp, url: 'http://evil.example.com' }).valid).toBe(false);
+    expect(validateAppDefinition({ ...baseApp, url: 'not a url' }).valid).toBe(false);
+  });
+});
+
+

@@ -9,8 +9,8 @@ export interface ChangelogEntry {
   highlights: string[];
 }
 
-export const CURRENT_APP_VERSION = 'v1.2.0';
-export const CURRENT_APP_DATE = '2026-11-28';
+export const CURRENT_APP_VERSION = 'v1.3.0';
+export const CURRENT_APP_DATE = '2026-11-29';
 
 export const CHANGELOG_CATEGORY_LABELS: Record<ChangelogCategory, string> = {
   feature: '新增功能',
@@ -20,6 +20,20 @@ export const CHANGELOG_CATEGORY_LABELS: Record<ChangelogCategory, string> = {
 };
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
+  {
+    version: 'v1.3.0',
+    date: '2026-11-29',
+    category: 'perf',
+    title: '前端路由與套件分包優化、PWA 預快取瘦身與跨系統安全防護強化',
+    summary:
+      '將操作手冊、系統日誌與帳號管理元件改為按需動態載入並獨立切分 React／Firebase／XLSX 套件分包，大幅縮減首屏載入體積與 PWA 初始預快取；同步補強系統註冊表網址協定驗證、外部連結安全屬性、HTTP 安全標頭與前端自動化安全測試。',
+    highlights: [
+      '路由與套件分包：透過 React.lazy 與 Vite manualChunks 拆分主程式與 Firebase／React／XLSX，消除超過 500 kB 單一區塊警告並加速瀏覽器長期快取。',
+      'PWA 資源瘦身：移除重複未使用的 icon-source.svg 並將 429 kB 的 xlsx 匯入套件改為按需 Runtime Cache，減少約 37% 初始預快取下載量。',
+      '安全防護強化：後端 validateAppDefinition 與前端 sanitizeExternalUrl 嚴格封鎖 javascript:/data: 等危險協定連結，補齊 X-Frame-Options: DENY、Permissions-Policy、HSTS 與 rel="noopener noreferrer"。',
+      '自動化測試補齊：新增 consoleIntegrity.test.ts 與後端 URL XSS 測試，持續驗證安全標頭、Firestore 規則防線與手冊版本同步。',
+    ],
+  },
   {
     version: 'v1.2.0',
     date: '2026-11-28',

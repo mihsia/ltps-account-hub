@@ -2,7 +2,19 @@ var y = Object.defineProperty;
 var g = (e, t, s) => t in e ? y(e, t, { enumerable: !0, configurable: !0, writable: !0, value: s }) : e[t] = s;
 var A = (e, t, s) => g(e, typeof t != "symbol" ? t + "" : t, s);
 import { httpsCallable as _ } from "firebase/functions";
-const j = "ltps-account-hub", G = "(default)", x = "https://ltps-account-hub.web.app", k = "@tmail.ilc.edu.tw", I = ["tmail.ilc.edu.tw", "gmail.com"], E = [
+const j = "ltps-account-hub", x = "(default)", G = "https://ltps-account-hub.mihsia.workers.dev", k = "@tmail.ilc.edu.tw", H = ["tmail.ilc.edu.tw", "gmail.com"];
+function I(e) {
+  if (typeof e != "string") return null;
+  const t = e.trim();
+  if (!t) return null;
+  try {
+    const s = new URL(t), r = s.protocol === "https:", l = s.protocol === "http:" && (s.hostname === "localhost" || s.hostname === "127.0.0.1");
+    return r || l ? s.toString() : null;
+  } catch {
+    return null;
+  }
+}
+const E = [
   "校長室",
   "教務處",
   "學務處",
@@ -12,7 +24,7 @@ const j = "ltps-account-hub", G = "(default)", x = "https://ltps-account-hub.web
   "輔導室",
   "幼兒園",
   "其他"
-], f = {
+], b = {
   finance: {
     id: "finance",
     name: "利澤國小基金預算管理系統",
@@ -83,7 +95,7 @@ function M(e, t) {
   const s = t == null ? void 0 : t.roles.find((r) => r.shortCode === e || r.key === e);
   return s ? s.key : S[e] || e;
 }
-function D(e, t) {
+function L(e, t) {
   if (!Array.isArray(e) || e.length === 0) return [];
   const s = /* @__PURE__ */ new Map();
   return ((t == null ? void 0 : t.modules) || []).forEach((r) => {
@@ -102,7 +114,7 @@ const m = {
   role: null,
   modules: []
 };
-function $({
+function U({
   profileState: e,
   account: t,
   appId: s,
@@ -123,19 +135,19 @@ function $({
       code: "global-disabled",
       reason: "此帳號已全校停用，請聯絡系統管理員。"
     };
-  const o = !!t.isSuperAdmin;
+  const l = !!t.isSuperAdmin;
   if (!s)
     return {
       allowed: !0,
       code: "access-granted",
       reason: null,
-      isSuperAdmin: o,
-      isAppAdmin: o,
-      role: o ? "super-admin" : null,
+      isSuperAdmin: l,
+      isAppAdmin: l,
+      role: l ? "super-admin" : null,
       modules: []
     };
-  const l = r || f[s] || null, n = (a = t.apps) == null ? void 0 : a[s];
-  return o ? {
+  const o = r || b[s] || null, n = (a = t.apps) == null ? void 0 : a[s];
+  return l ? {
     allowed: !0,
     code: "access-granted",
     reason: null,
@@ -146,22 +158,22 @@ function $({
   } : n ? n.status !== "active" ? {
     ...m,
     code: "app-disabled",
-    reason: `此帳號在「${(l == null ? void 0 : l.name) || s}」的權限已停用，請聯絡系統管理員。`
+    reason: `此帳號在「${(o == null ? void 0 : o.name) || s}」的權限已停用，請聯絡系統管理員。`
   } : {
     allowed: !0,
     code: "access-granted",
     reason: null,
     isSuperAdmin: !1,
-    isAppAdmin: w(n.role, l),
+    isAppAdmin: w(n.role, o),
     role: n.role,
     modules: Array.isArray(n.modules) ? [...n.modules] : []
   } : {
     ...m,
     code: "app-denied",
-    reason: `此帳號尚未開通「${(l == null ? void 0 : l.name) || s}」使用權限，請聯絡系統管理員。`
+    reason: `此帳號尚未開通「${(o == null ? void 0 : o.name) || s}」使用權限，請聯絡系統管理員。`
   };
 }
-function q(e, t, s) {
+function $(e, t, s) {
   var u;
   if (!e || e.g !== 1)
     return {
@@ -169,8 +181,8 @@ function q(e, t, s) {
       code: e ? "global-disabled" : "profile-missing",
       reason: e ? "此帳號已全校停用，請聯絡系統管理員。" : "找不到此帳號的權限資料，請聯絡系統管理員。"
     };
-  const r = s || f[t] || null, o = e.sa === 1, l = (u = e.apps) == null ? void 0 : u[t], n = M(l == null ? void 0 : l.r, r);
-  return o ? {
+  const r = s || b[t] || null, l = e.sa === 1, o = (u = e.apps) == null ? void 0 : u[t], n = M(o == null ? void 0 : o.r, r);
+  return l ? {
     allowed: !0,
     code: "access-granted",
     reason: null,
@@ -178,7 +190,7 @@ function q(e, t, s) {
     isAppAdmin: !0,
     role: n || "admin",
     modules: []
-  } : !l || !n ? {
+  } : !o || !n ? {
     ...m,
     code: "app-denied",
     reason: `此帳號尚未開通「${(r == null ? void 0 : r.name) || t}」使用權限，請聯絡系統管理員。`
@@ -189,13 +201,13 @@ function q(e, t, s) {
     isSuperAdmin: !1,
     isAppAdmin: w(n, r),
     role: n,
-    modules: D(l.m, r)
+    modules: L(o.m, r)
   };
 }
-function F(e, t) {
+function q(e, t) {
   return e != null && e.allowed ? e.isSuperAdmin || e.isAppAdmin || e.modules.includes(t) : !1;
 }
-class T extends Error {
+class D extends Error {
   constructor({ credential: s, email: r }) {
     super("這個 Google 帳號已對應現有的密碼帳號，請輸入原密碼以完成連結");
     A(this, "code", "auth/account-exists-with-different-credential");
@@ -204,12 +216,12 @@ class T extends Error {
     this.name = "GoogleLinkRequiredError", this.credential = s, this.email = r;
   }
 }
-const L = {
+const T = {
   error: null,
   pendingCredential: null,
   pendingEmail: null
 };
-function B(e, t) {
+function F(e, t) {
   switch (t.type) {
     case "set-error":
       return { ...e, error: t.error };
@@ -223,54 +235,54 @@ function B(e, t) {
     case "password-login-succeeded":
     case "cancel-link":
     case "logout":
-      return L;
+      return T;
     default:
       return e;
   }
 }
-function H(e, { stage: t } = {}) {
+function v(e, { stage: t } = {}) {
   return e ? e === "auth/popup-closed-by-user" || e === "auth/cancelled-popup-request" ? null : e === "auth/popup-blocked" ? "瀏覽器阻擋了 Google 登入視窗，請允許彈出視窗後再試" : e === "auth/credential-already-use" || e === "auth/credential-already-in-use" ? "此 Google 帳號已連結至其他使用者，請聯絡系統管理員" : e === "auth/user-disabled" ? "此帳號已停用，請聯絡系統管理員" : e === "auth/invalid-credential" || e === "auth/wrong-password" || e === "auth/user-not-found" ? t === "link" ? "原密碼不正確，請重新輸入以完成連結" : "帳號或密碼不正確" : e === "auth/too-many-requests" ? "嘗試次數過多，請稍後再試" : e === "auth/network-request-failed" ? "網路連線異常，請確認網路狀態後再試" : e === "auth/blocking-function-error-response" || e === "auth/internal-error" ? "此帳號尚未建立或已停用，請聯絡系統管理員。" : `登入失敗（${e}）` : "登入失敗，請稍後再試";
 }
-async function U({
+async function B({
   auth: e,
   provider: t,
   signInWithPopup: s,
   credentialFromError: r
 }) {
-  var o;
+  var l;
   try {
     return await s(e, t);
-  } catch (l) {
-    const n = l;
+  } catch (o) {
+    const n = o;
     if ((n == null ? void 0 : n.code) === "auth/popup-closed-by-user" || (n == null ? void 0 : n.code) === "auth/cancelled-popup-request")
       return null;
     if ((n == null ? void 0 : n.code) === "auth/account-exists-with-different-credential") {
-      const u = r(l), a = ((o = n.customData) == null ? void 0 : o.email) || "";
+      const u = r(o), a = ((l = n.customData) == null ? void 0 : l.email) || "";
       if (u && a)
-        throw new T({ credential: u, email: a });
+        throw new D({ credential: u, email: a });
     }
-    throw l;
+    throw o;
   }
 }
-async function v({
+async function R({
   auth: e,
   email: t,
   password: s,
   pendingCredential: r,
-  signInWithEmailAndPassword: o,
-  linkWithCredential: l,
+  signInWithEmailAndPassword: l,
+  linkWithCredential: o,
   signOut: n
 }) {
   let u;
   try {
-    u = await o(e, t, s);
+    u = await l(e, t, s);
   } catch (a) {
     const d = a;
     throw d.stage = "sign-in", a;
   }
   if (r)
     try {
-      await l(u.user, r);
+      await o(u.user, r);
     } catch (a) {
       await n(e).catch(() => {
       });
@@ -282,7 +294,7 @@ async function v({
 function C(e) {
   const t = (s) => {
     const r = _(e, s);
-    return async (o) => (await r(o)).data;
+    return async (l) => (await r(l)).data;
   };
   return {
     getMyAccess: (s = null) => t("accounts_getMyAccess")({ appId: s }),
@@ -300,7 +312,7 @@ function C(e) {
     listLogs: (s = {}) => t("accounts_listLogs")(s)
   };
 }
-const R = ["姓名", "帳號", "處室", "職稱", "權限", "負責模組"], N = {
+const V = ["姓名", "帳號", "處室", "職稱", "權限", "負責模組"], N = {
   姓名: "name",
   帳號: "account",
   Email: "account",
@@ -311,17 +323,17 @@ const R = ["姓名", "帳號", "處室", "職稱", "權限", "負責模組"], N 
   角色: "role",
   負責模組: "modules"
 };
-function b(e) {
+function f(e) {
   return e == null ? "" : String(e).trim();
 }
-function V(e, t) {
-  const s = t.utils.book_new(), r = (e.modules || []).length > 0, o = e.roles.find((c) => c.isAdmin) || e.roles[0], l = e.roles.find((c) => !c.isAdmin) || e.roles[0], n = r ? ["姓名", "帳號", "處室", "職稱", "權限", "負責模組"] : ["姓名", "帳號", "處室", "職稱", "權限"], u = r ? e.modules.slice(0, 2).map((c) => c.label).join("、") : "", a = [
+function W(e, t) {
+  const s = t.utils.book_new(), r = (e.modules || []).length > 0, l = e.roles.find((c) => c.isAdmin) || e.roles[0], o = e.roles.find((c) => !c.isAdmin) || e.roles[0], n = r ? ["姓名", "帳號", "處室", "職稱", "權限", "負責模組"] : ["姓名", "帳號", "處室", "職稱", "權限"], u = r ? e.modules.slice(0, 2).map((c) => c.label).join("、") : "", a = [
     n,
-    r ? ["王小明", "wang.xm", "總務處", "出納組長", (l == null ? void 0 : l.label) || "", u] : ["王小明", "wang.xm", "教務處", "教學組長", (l == null ? void 0 : l.label) || ""],
-    r ? ["陳小華", "chen.xh", "教務處", "教務主任", (o == null ? void 0 : o.label) || "", ""] : ["陳小華", "chen.xh", "教務處", "教務主任", (o == null ? void 0 : o.label) || ""]
+    r ? ["王小明", "wang.xm", "總務處", "出納組長", (o == null ? void 0 : o.label) || "", u] : ["王小明", "wang.xm", "教務處", "教學組長", (o == null ? void 0 : o.label) || ""],
+    r ? ["陳小華", "chen.xh", "教務處", "教務主任", (l == null ? void 0 : l.label) || "", ""] : ["陳小華", "chen.xh", "教務處", "教務主任", (l == null ? void 0 : l.label) || ""]
   ], d = t.utils.aoa_to_sheet(a);
   d["!cols"] = r ? [{ wch: 10 }, { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 30 }] : [{ wch: 10 }, { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 12 }], t.utils.book_append_sheet(s, d, "帳號匯入範本");
-  const i = e.roles.map((c) => `「${c.label}」`).join("、"), p = [
+  const i = e.roles.map((c) => `「${c.label}」`).join("、"), h = [
     ["欄位", "說明"],
     ["系統", `${e.name}（${e.id}）`],
     ["姓名", "必填。"],
@@ -330,24 +342,24 @@ function V(e, t) {
     ["職稱", "選填（例如：教務主任、教學組長）。"],
     ["權限", `必填，請填入：${i}。`]
   ];
-  r && (p.push(["負責模組", "僅非管理者角色需要填寫；管理者可存取全部模組，留空即可。多個模組請用頓號（、）或逗號分隔。"]), p.push(["可填入的模組名稱", e.modules.map((c) => c.label).join("、")]));
-  const h = t.utils.aoa_to_sheet(p);
-  return h["!cols"] = [{ wch: 18 }, { wch: 76 }], t.utils.book_append_sheet(s, h, "填寫說明"), s;
+  r && (h.push(["負責模組", "僅非管理者角色需要填寫；管理者可存取全部模組，留空即可。多個模組請用頓號（、）或逗號分隔。"]), h.push(["可填入的模組名稱", e.modules.map((c) => c.label).join("、")]));
+  const p = t.utils.aoa_to_sheet(h);
+  return p["!cols"] = [{ wch: 18 }, { wch: 76 }], t.utils.book_append_sheet(s, p, "填寫說明"), s;
 }
-function W(e, t) {
+function z(e, t) {
   var a, d;
   const s = (a = e == null ? void 0 : e.SheetNames) == null ? void 0 : a[0], r = s && ((d = e == null ? void 0 : e.Sheets) == null ? void 0 : d[s]);
   if (!r) return { rows: [], error: "找不到工作表內容，請確認檔案格式正確。" };
-  const o = t.utils.sheet_to_json(r, { header: 1, defval: "" });
-  if (o.length === 0) return { rows: [], error: "檔案是空的，請至少填寫一筆帳號資料。" };
-  const n = o[0].map((i) => b(i)).map((i) => N[i] || null);
+  const l = t.utils.sheet_to_json(r, { header: 1, defval: "" });
+  if (l.length === 0) return { rows: [], error: "檔案是空的，請至少填寫一筆帳號資料。" };
+  const n = l[0].map((i) => f(i)).map((i) => N[i] || null);
   if (!n.includes("name") || !n.includes("account"))
     return {
       rows: [],
       error: "找不到「姓名」或「帳號」欄位標題，請使用「下載範例檔」提供的範本格式。"
     };
-  const u = o.slice(1).map((i) => {
-    const p = {
+  const u = l.slice(1).map((i) => {
+    const h = {
       name: "",
       account: "",
       dept: "",
@@ -355,33 +367,34 @@ function W(e, t) {
       role: "",
       modules: ""
     };
-    return n.forEach((h, c) => {
-      h && (p[h] = b(i[c]));
-    }), p;
+    return n.forEach((p, c) => {
+      p && (h[p] = f(i[c]));
+    }), h;
   }).filter((i) => i.name || i.account);
   return u.length === 0 ? { rows: [], error: "找不到任何帳號資料列，請確認範本中至少有一筆資料。" } : { rows: u, error: null };
 }
 export {
-  G as A,
-  f as D,
-  I as E,
-  T as G,
+  x as A,
+  b as D,
+  H as E,
+  D as G,
   j as H,
   E as V,
-  R as a,
+  V as a,
   k as b,
-  x as c,
-  V as d,
-  v as e,
+  G as c,
+  W as d,
+  R as e,
   C as f,
-  D as g,
+  L as g,
   M as h,
-  $ as i,
-  q as j,
-  F as k,
-  L as l,
-  H as m,
-  W as p,
-  B as r,
-  U as s
+  U as i,
+  $ as j,
+  q as k,
+  T as l,
+  v as m,
+  B as n,
+  z as p,
+  F as r,
+  I as s
 };

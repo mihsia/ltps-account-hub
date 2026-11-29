@@ -159,6 +159,24 @@ function validateAppDefinition(input) {
     ? [...new Set(accountViewerModules.filter((k) => validModSet.has(k)))]
     : [];
 
+  const trimmedUrl = typeof url === 'string' ? url.trim() : '';
+  if (trimmedUrl) {
+    if (trimmedUrl.length > 200) return invalid('系統網址不可超過 200 字元');
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(trimmedUrl);
+    } catch {
+      return invalid('系統網址格式不正確，請輸入完整的 https:// 網址');
+    }
+    const isHttps = parsedUrl.protocol === 'https:';
+    const isLocalHttp =
+      parsedUrl.protocol === 'http:' &&
+      (parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1');
+    if (!isHttps && !isLocalHttp) {
+      return invalid('系統網址僅允許使用 https:// 安全協定（或本機開發用 http://localhost）');
+    }
+  }
+
   return {
     valid: true,
     error: null,
@@ -167,7 +185,7 @@ function validateAppDefinition(input) {
       name: trimmedName,
       shortName: trimmedShort,
       description: typeof description === 'string' ? description.trim().slice(0, 200) : '',
-      url: typeof url === 'string' ? url.trim().slice(0, 200) : '',
+      url: trimmedUrl,
       targetProjectId: trimmedProjectId,
       roles: normalizedRoles,
       modules: normalizedModules,

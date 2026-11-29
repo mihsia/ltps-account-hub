@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_APPS,
-  LtpsAccountManager,
   LtpsAuthProvider,
+  sanitizeExternalUrl,
   useLtpsAuth,
   type AccountLogEntry,
   type AppDefinition,
@@ -10,10 +10,20 @@ import {
 import { accountsDb, auth, functions, isFirebaseConfigured } from './firebase';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { IosInstallGuideModal, OfflineBanner, PwaUpdatePrompt } from './components/PwaBanners';
-import { ManualView } from './components/ManualView';
-import { ChangelogView } from './components/ChangelogView';
 import { CURRENT_APP_DATE, CURRENT_APP_VERSION } from './data/changelog';
 import './console.css';
+
+const LtpsAccountManager = lazy(() =>
+  import('../../packages/sdk/src/react/LtpsAccountManager').then((m) => ({
+    default: m.LtpsAccountManager,
+  })),
+);
+const ManualView = lazy(() =>
+  import('./components/ManualView').then((m) => ({ default: m.ManualView })),
+);
+const ChangelogView = lazy(() =>
+  import('./components/ChangelogView').then((m) => ({ default: m.ChangelogView })),
+);
 
 type HubTab = 'accounts' | 'apps' | 'logs' | 'manual' | 'changelog';
 
@@ -337,8 +347,13 @@ function AppRegistryPanel() {
                   >
                     編輯
                   </button>
-                  {a.url && (
-                    <a className="ltps-ah-btn ltps-ah-btn-sm ltps-ah-btn-primary" href={a.url} target="_blank" rel="noreferrer">
+                  {sanitizeExternalUrl(a.url) && (
+                    <a
+                      className="ltps-ah-btn ltps-ah-btn-sm ltps-ah-btn-primary"
+                      href={sanitizeExternalUrl(a.url) || undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       開啟 ↗
                     </a>
                   )}
@@ -711,6 +726,7 @@ function HubShell() {
         {/* 主內容區 */}
         <div className="console-content-wrap">
           <main className="console-main">
+            <Suspense fallback={<div className="ltps-ah-card ltps-ah-empty">正在載入功能模組…</div>}>
             {tab === 'manual' && <ManualView onNavigateChangelog={() => selectTab('changelog')} />}
             {tab === 'changelog' && <ChangelogView />}
 
@@ -749,14 +765,21 @@ function HubShell() {
                       .filter(([, access]) => access.status === 'active')
                       .map(([aid, access]) => {
                         const def = DEFAULT_APPS[aid];
+                        const safeUrl = sanitizeExternalUrl(def?.url);
                         return (
                           <div key={aid} className="console-app-card">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <strong>{def?.name || aid}</strong>
                               <span className="ltps-ah-badge ltps-ah-badge-accent">{access.role}</span>
                             </div>
-                            {def?.url && (
-                              <a className="ltps-ah-btn ltps-ah-btn-sm" href={def.url} target="_blank" rel="noreferrer" style={{ alignSelf: 'flex-start' }}>
+                            {safeUrl && (
+                              <a
+                                className="ltps-ah-btn ltps-ah-btn-sm"
+                                href={safeUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ alignSelf: 'flex-start' }}
+                              >
                                 開啟系統 ↗
                               </a>
                             )}
@@ -767,6 +790,7 @@ function HubShell() {
                 </div>
               )
             )}
+            </Suspense>
           </main>
 
           {/* 行動端底部導航列 */}

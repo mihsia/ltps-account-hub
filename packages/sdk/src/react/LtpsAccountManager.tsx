@@ -8,6 +8,7 @@ import {
   buildAccountImportWorkbook,
   createAccountHubClient,
   parseAccountImportWorkbook,
+  sanitizeExternalUrl,
   type AccountHubClient,
   type AppAccessRecord,
   type AppAccountRecord,
@@ -645,8 +646,13 @@ export function LtpsAccountManager({
               />
             </>
           )}
-          {mode === 'app' && isSuperAdmin && hubUrl && (
-            <a className="ltps-ah-btn" href={hubUrl} target="_blank" rel="noreferrer">
+          {mode === 'app' && isSuperAdmin && sanitizeExternalUrl(hubUrl) && (
+            <a
+              className="ltps-ah-btn"
+              href={sanitizeExternalUrl(hubUrl) || undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               開啟全校帳號管理後台 ↗
             </a>
           )}

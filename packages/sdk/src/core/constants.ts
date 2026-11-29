@@ -2,9 +2,29 @@ import type { AppDefinition } from './types';
 
 export const HUB_PROJECT_ID = 'ltps-account-hub';
 export const ACCOUNTS_DATABASE_ID = '(default)';
-export const DEFAULT_HUB_URL = 'https://ltps-account-hub.web.app';
+export const DEFAULT_HUB_URL = 'https://ltps-account-hub.mihsia.workers.dev';
 export const DEFAULT_EMAIL_DOMAIN = '@tmail.ilc.edu.tw';
 export const EMAIL_DOMAIN_OPTIONS = ['tmail.ilc.edu.tw', 'gmail.com'] as const;
+
+/**
+ * 僅允許安全的外部連結協定（https:// 或本機開發用 http://localhost），
+ * 阻擋 javascript:、data: 等潛在 XSS 危險協定。
+ */
+export function sanitizeExternalUrl(raw?: string | null): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const isHttps = parsed.protocol === 'https:';
+    const isLocalHttp =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    return isHttps || isLocalHttp ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 export const VALID_DEPTS = [
   '校長室',
