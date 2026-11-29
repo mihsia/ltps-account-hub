@@ -300,28 +300,12 @@ function AppRegistryPanel() {
         <div className="console-app-grid">
           {apps.map((a) => (
             <article key={a.id} className="console-app-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                <div>
-                  <div style={{ fontSize: 15.5, fontWeight: 700, color: '#1F2421' }}>{a.name}</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                    <span className="ltps-ah-badge ltps-ah-badge-neutral">appId: {a.id}</span>
-                    {a.targetProjectId && (
-                      <span className="ltps-ah-badge ltps-ah-badge-super">專案: {a.targetProjectId}</span>
-                    )}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                  <button
-                    type="button"
-                    className="ltps-ah-btn ltps-ah-btn-sm"
-                    onClick={() => openEditForm(a)}
-                  >
-                    編輯
-                  </button>
-                  {a.url && (
-                    <a className="ltps-ah-btn ltps-ah-btn-sm" href={a.url} target="_blank" rel="noreferrer">
-                      開啟 ↗
-                    </a>
+              <div style={{ minWidth: 0 }}>
+                <div className="console-app-card-title">{a.name}</div>
+                <div className="console-app-card-meta">
+                  <span className="ltps-ah-badge ltps-ah-badge-neutral">appId: {a.id}</span>
+                  {a.targetProjectId && (
+                    <span className="ltps-ah-badge ltps-ah-badge-super">專案: {a.targetProjectId}</span>
                   )}
                 </div>
               </div>
@@ -332,17 +316,33 @@ function AppRegistryPanel() {
                 </p>
               )}
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 6, borderTop: '1px solid #EEEBE2' }}>
-                {a.roles.map((r) => (
-                  <span key={r.key} className="ltps-ah-badge ltps-ah-badge-accent">
-                    {r.label} ({r.key})
-                  </span>
-                ))}
-                {a.modules.length > 0 && (
-                  <span className="ltps-ah-badge ltps-ah-badge-neutral">
-                    {a.modules.length} 個細部模組
-                  </span>
-                )}
+              <div className="console-app-card-footer">
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
+                  {a.roles.map((r) => (
+                    <span key={r.key} className="ltps-ah-badge ltps-ah-badge-accent">
+                      {r.label} ({r.key})
+                    </span>
+                  ))}
+                  {a.modules.length > 0 && (
+                    <span className="ltps-ah-badge ltps-ah-badge-neutral">
+                      {a.modules.length} 個細部模組
+                    </span>
+                  )}
+                </div>
+                <div className="console-app-card-actions">
+                  <button
+                    type="button"
+                    className="ltps-ah-btn ltps-ah-btn-sm"
+                    onClick={() => openEditForm(a)}
+                  >
+                    編輯
+                  </button>
+                  {a.url && (
+                    <a className="ltps-ah-btn ltps-ah-btn-sm ltps-ah-btn-primary" href={a.url} target="_blank" rel="noreferrer">
+                      開啟 ↗
+                    </a>
+                  )}
+                </div>
               </div>
             </article>
           ))}
