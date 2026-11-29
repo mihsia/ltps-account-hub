@@ -82,6 +82,20 @@ const DEFAULT_APPS = {
     ],
     modules: [],
   },
+  portal: {
+    id: 'portal',
+    name: 'LTPS 系統入口',
+    shortName: '系統入口',
+    description: '利澤國小校務系統統一入口儀表板、系統公告與操作手冊',
+    url: 'https://ltps-portal.mihsia.workers.dev',
+    targetProjectId: 'ltps-portal',
+    accountViewerModules: [],
+    roles: [
+      { key: 'admin', label: '入口管理員', shortCode: 'a', isAdmin: true, supportsModules: false },
+      { key: 'user', label: '教職員', shortCode: 'u', isAdmin: false, supportsModules: false },
+    ],
+    modules: [],
+  },
 };
 
 function isBootstrapSuperAdminEmail(email) {

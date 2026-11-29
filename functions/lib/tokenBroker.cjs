@@ -34,7 +34,10 @@ function evaluateAppTokenEligibility({ accountDoc, appId, appsMap = DEFAULT_APPS
     && financeAccess?.status === 'active'
     && isRoleAdmin((appsMap && appsMap.finance) || DEFAULT_APPS.finance, financeAccess.role);
 
-  if (!isSuperAdmin && !hasDirectAccess && !isFinanceAdminForBoard) {
+  // 全校統一入口（portal）：所有全校啟用中之教職員皆可登入，除非明確在 portal 被停用
+  const isGlobalUserForPortal = appId === 'portal' && appAccess?.status !== 'disabled';
+
+  if (!isSuperAdmin && !hasDirectAccess && !isFinanceAdminForBoard && !isGlobalUserForPortal) {
     const reason = appAccess?.status === 'disabled'
       ? `此帳號在「${appConfig.name}」的權限已停用，請聯絡系統管理員。`
       : `此帳號尚未開通「${appConfig.name}」使用權限，請聯絡系統管理員。`;

@@ -356,6 +356,34 @@ describe('方案 B 跨專案 Token Broker（tokenBroker.cjs）', () => {
     });
     expect(() => parseServiceAccountsMap('not-json')).toThrow(/JSON/);
   });
+
+  it('允許全校啟用中教職員取得 portal（ltps-portal）Token，但尊重明確停用設定', () => {
+    const allowed = evaluateAppTokenEligibility({
+      appId: 'portal',
+      accountDoc: {
+        uid: 'u-staff',
+        email: 'staff@tmail.ilc.edu.tw',
+        globalStatus: 'active',
+        isSuperAdmin: false,
+        apps: { patrol: { status: 'active', role: 'user' } },
+      },
+    });
+    expect(allowed.allowed).toBe(true);
+    expect(allowed.targetProjectId).toBe('ltps-portal');
+
+    const disabledOnPortal = evaluateAppTokenEligibility({
+      appId: 'portal',
+      accountDoc: {
+        uid: 'u-blocked',
+        email: 'blocked@tmail.ilc.edu.tw',
+        globalStatus: 'active',
+        isSuperAdmin: false,
+        apps: { portal: { status: 'disabled', role: 'user' } },
+      },
+    });
+    expect(disabledOnPortal.allowed).toBe(false);
+    expect(disabledOnPortal.error).toContain('已停用');
+  });
 });
 
 describe('validateAppDefinition 系統網址安全性防線', () => {

@@ -109,6 +109,7 @@ async function ensureBootstrapAccount(db, uid, email, appsMap) {
       finance: { status: 'active', role: 'admin', modules: [], updatedAt: now, updatedBy: uid },
       board: { status: 'active', role: 'admin', modules: [], updatedAt: now, updatedBy: uid },
       patrol: { status: 'active', role: 'admin', modules: [], updatedAt: now, updatedBy: uid },
+      portal: { status: 'active', role: 'admin', modules: [], updatedAt: now, updatedBy: uid },
     },
     createdAt: now,
     createdBy: uid,
