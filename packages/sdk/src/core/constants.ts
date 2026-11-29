@@ -66,11 +66,11 @@ export const DEFAULT_APPS: Record<string, AppDefinition> = {
   },
   patrol: {
     id: 'patrol',
-    name: '校園即時巡堂系統',
+    name: '利澤國小教學巡堂系統',
     shortName: '校園巡堂',
     description: '課表管理、日常巡堂紀錄、缺曠與校園事件通報',
     url: 'https://campus-patrol.mihsia.workers.dev',
-    targetProjectId: 'ltps-finance-budget',
+    targetProjectId: 'ltps-campus-patrol-73d3d',
     accountViewerModules: [],
     roles: [
       { key: 'admin', label: '系統管理員', shortCode: 'a', isAdmin: true, supportsModules: false },

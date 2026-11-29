@@ -60,11 +60,11 @@ const j = "ltps-account-hub", G = "(default)", x = "https://ltps-account-hub.web
   },
   patrol: {
     id: "patrol",
-    name: "校園即時巡堂系統",
+    name: "利澤國小教學巡堂系統",
     shortName: "校園巡堂",
     description: "課表管理、日常巡堂紀錄、缺曠與校園事件通報",
     url: "https://campus-patrol.mihsia.workers.dev",
-    targetProjectId: "ltps-finance-budget",
+    targetProjectId: "ltps-campus-patrol-73d3d",
     accountViewerModules: [],
     roles: [
       { key: "admin", label: "系統管理員", shortCode: "a", isAdmin: !0, supportsModules: !1 },
@@ -321,7 +321,7 @@ function V(e, t) {
     r ? ["陳小華", "chen.xh", "教務處", "教務主任", (o == null ? void 0 : o.label) || "", ""] : ["陳小華", "chen.xh", "教務處", "教務主任", (o == null ? void 0 : o.label) || ""]
   ], d = t.utils.aoa_to_sheet(a);
   d["!cols"] = r ? [{ wch: 10 }, { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 30 }] : [{ wch: 10 }, { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 12 }], t.utils.book_append_sheet(s, d, "帳號匯入範本");
-  const i = e.roles.map((c) => `「${c.label}」`).join("、"), h = [
+  const i = e.roles.map((c) => `「${c.label}」`).join("、"), p = [
     ["欄位", "說明"],
     ["系統", `${e.name}（${e.id}）`],
     ["姓名", "必填。"],
@@ -330,9 +330,9 @@ function V(e, t) {
     ["職稱", "選填（例如：教務主任、教學組長）。"],
     ["權限", `必填，請填入：${i}。`]
   ];
-  r && (h.push(["負責模組", "僅非管理者角色需要填寫；管理者可存取全部模組，留空即可。多個模組請用頓號（、）或逗號分隔。"]), h.push(["可填入的模組名稱", e.modules.map((c) => c.label).join("、")]));
-  const p = t.utils.aoa_to_sheet(h);
-  return p["!cols"] = [{ wch: 18 }, { wch: 76 }], t.utils.book_append_sheet(s, p, "填寫說明"), s;
+  r && (p.push(["負責模組", "僅非管理者角色需要填寫；管理者可存取全部模組，留空即可。多個模組請用頓號（、）或逗號分隔。"]), p.push(["可填入的模組名稱", e.modules.map((c) => c.label).join("、")]));
+  const h = t.utils.aoa_to_sheet(p);
+  return h["!cols"] = [{ wch: 18 }, { wch: 76 }], t.utils.book_append_sheet(s, h, "填寫說明"), s;
 }
 function W(e, t) {
   var a, d;
@@ -347,7 +347,7 @@ function W(e, t) {
       error: "找不到「姓名」或「帳號」欄位標題，請使用「下載範例檔」提供的範本格式。"
     };
   const u = o.slice(1).map((i) => {
-    const h = {
+    const p = {
       name: "",
       account: "",
       dept: "",
@@ -355,9 +355,9 @@ function W(e, t) {
       role: "",
       modules: ""
     };
-    return n.forEach((p, c) => {
-      p && (h[p] = b(i[c]));
-    }), h;
+    return n.forEach((h, c) => {
+      h && (p[h] = b(i[c]));
+    }), p;
   }).filter((i) => i.name || i.account);
   return u.length === 0 ? { rows: [], error: "找不到任何帳號資料列，請確認範本中至少有一筆資料。" } : { rows: u, error: null };
 }
