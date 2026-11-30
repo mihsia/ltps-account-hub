@@ -53,6 +53,7 @@ export interface AccountHubClient {
   }) => Promise<{ results: ImportRowResult[] }>;
   listApps: () => Promise<{ apps: AppDefinition[] }>;
   upsertApp: (app: AppDefinition) => Promise<{ app: AppDefinition }>;
+  deleteApp: (appId: string) => Promise<{ appId: string; deleted: boolean; cleanedAccounts: number }>;
   listLogs: (payload?: { appId?: string | null; limit?: number }) => Promise<{ logs: AccountLogEntry[] }>;
 }
 
@@ -78,6 +79,7 @@ export function createAccountHubClient(functions: Functions): AccountHubClient {
     importAccounts: call('accounts_import'),
     listApps: () => call<Record<string, never>, { apps: AppDefinition[] }>('accounts_listApps')({}),
     upsertApp: call('accounts_upsertApp'),
+    deleteApp: (appId) => call<{ appId: string }, { appId: string; deleted: boolean; cleanedAccounts: number }>('accounts_deleteApp')({ appId }),
     listLogs: (payload = {}) => call<{ appId?: string | null; limit?: number }, { logs: AccountLogEntry[] }>('accounts_listLogs')(payload),
   };
 }

@@ -323,6 +323,7 @@ function R(e) {
     importAccounts: t("accounts_import"),
     listApps: () => t("accounts_listApps")({}),
     upsertApp: t("accounts_upsertApp"),
+    deleteApp: (s) => t("accounts_deleteApp")({ appId: s }),
     listLogs: (s = {}) => t("accounts_listLogs")(s)
   };
 }

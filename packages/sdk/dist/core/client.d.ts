@@ -63,6 +63,11 @@ export interface AccountHubClient {
     upsertApp: (app: AppDefinition) => Promise<{
         app: AppDefinition;
     }>;
+    deleteApp: (appId: string) => Promise<{
+        appId: string;
+        deleted: boolean;
+        cleanedAccounts: number;
+    }>;
     listLogs: (payload?: {
         appId?: string | null;
         limit?: number;

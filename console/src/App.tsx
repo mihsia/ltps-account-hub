@@ -133,6 +133,8 @@ function AppRegistryPanel() {
   const [newUrl, setNewUrl] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const openCreateForm = () => {
     setEditingApp(null);
@@ -223,6 +225,31 @@ function AppRegistryPanel() {
     }
   };
 
+  const handleDeleteApp = async (appDef: AppDefinition) => {
+    if (!client) return;
+    setDeletingId(appDef.id);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await client.deleteApp(appDef.id);
+      setConfirmDeleteId(null);
+      if (editingApp?.id === appDef.id) {
+        setEditingApp(null);
+        setShowForm(false);
+      }
+      setSuccess(
+        res.cleanedAccounts > 0
+          ? `已刪除自訂系統「${appDef.name}（${appDef.id}）」，並同步清理 ${res.cleanedAccounts} 筆教職員帳號上的權限標籤。`
+          : `已刪除自訂系統「${appDef.name}（${appDef.id}）」。`,
+      );
+      await loadApps();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '刪除自訂系統失敗');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="ltps-ah-root">
       <div className="ltps-ah-header">
@@ -308,59 +335,99 @@ function AppRegistryPanel() {
         <div className="ltps-ah-card ltps-ah-empty">載入系統註冊表中…</div>
       ) : (
         <div className="console-app-grid">
-          {apps.map((a) => (
-            <article key={a.id} className="console-app-card">
-              <div style={{ minWidth: 0 }}>
-                <div className="console-app-card-title">{a.name}</div>
-                <div className="console-app-card-meta">
-                  <span className="ltps-ah-badge ltps-ah-badge-neutral">appId: {a.id}</span>
-                  {a.targetProjectId && (
-                    <span className="ltps-ah-badge ltps-ah-badge-super">專案: {a.targetProjectId}</span>
-                  )}
+          {apps.map((a) => {
+            const isBuiltIn = Boolean(DEFAULT_APPS[a.id]);
+            const isConfirming = confirmDeleteId === a.id;
+            const isDeleting = deletingId === a.id;
+            return (
+              <article key={a.id} className="console-app-card">
+                <div style={{ minWidth: 0 }}>
+                  <div className="console-app-card-title">{a.name}</div>
+                  <div className="console-app-card-meta">
+                    <span className="ltps-ah-badge ltps-ah-badge-neutral">appId: {a.id}</span>
+                    {a.targetProjectId && (
+                      <span className="ltps-ah-badge ltps-ah-badge-super">專案: {a.targetProjectId}</span>
+                    )}
+                    {isBuiltIn && (
+                      <span className="ltps-ah-badge ltps-ah-badge-neutral">內建核心</span>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {a.description && (
-                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ltps-ah-ink-muted)', lineHeight: 1.6 }}>
-                  {a.description}
-                </p>
-              )}
+                {a.description && (
+                  <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ltps-ah-ink-muted)', lineHeight: 1.6 }}>
+                    {a.description}
+                  </p>
+                )}
 
-              <div className="console-app-card-footer">
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
-                  {a.roles.map((r) => (
-                    <span key={r.key} className="ltps-ah-badge ltps-ah-badge-accent">
-                      {r.label} ({r.key})
-                    </span>
-                  ))}
-                  {a.modules.length > 0 && (
-                    <span className="ltps-ah-badge ltps-ah-badge-neutral">
-                      {a.modules.length} 個細部模組
-                    </span>
-                  )}
+                <div className="console-app-card-footer">
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minWidth: 0 }}>
+                    {a.roles.map((r) => (
+                      <span key={r.key} className="ltps-ah-badge ltps-ah-badge-accent">
+                        {r.label} ({r.key})
+                      </span>
+                    ))}
+                    {a.modules.length > 0 && (
+                      <span className="ltps-ah-badge ltps-ah-badge-neutral">
+                        {a.modules.length} 個細部模組
+                      </span>
+                    )}
+                  </div>
+                  <div className="console-app-card-actions">
+                    {isConfirming ? (
+                      <>
+                        <button
+                          type="button"
+                          className="ltps-ah-btn ltps-ah-btn-sm ltps-ah-btn-danger-solid"
+                          disabled={isDeleting}
+                          onClick={() => void handleDeleteApp(a)}
+                        >
+                          {isDeleting ? '刪除中…' : '確認刪除'}
+                        </button>
+                        <button
+                          type="button"
+                          className="ltps-ah-btn ltps-ah-btn-sm"
+                          disabled={isDeleting}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          取消
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {!isBuiltIn && (
+                          <button
+                            type="button"
+                            className="ltps-ah-btn ltps-ah-btn-sm ltps-ah-btn-danger"
+                            onClick={() => setConfirmDeleteId(a.id)}
+                          >
+                            刪除
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="ltps-ah-btn ltps-ah-btn-sm"
+                          onClick={() => openEditForm(a)}
+                        >
+                          編輯
+                        </button>
+                        {sanitizeExternalUrl(a.url) && (
+                          <a
+                            className="ltps-ah-btn ltps-ah-btn-sm ltps-ah-btn-primary"
+                            href={sanitizeExternalUrl(a.url) || undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            開啟 ↗
+                          </a>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="console-app-card-actions">
-                  <button
-                    type="button"
-                    className="ltps-ah-btn ltps-ah-btn-sm"
-                    onClick={() => openEditForm(a)}
-                  >
-                    編輯
-                  </button>
-                  {sanitizeExternalUrl(a.url) && (
-                    <a
-                      className="ltps-ah-btn ltps-ah-btn-sm ltps-ah-btn-primary"
-                      href={sanitizeExternalUrl(a.url) || undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      開啟 ↗
-                    </a>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>
@@ -380,6 +447,7 @@ const LOG_ACTION_LABELS: Record<string, { label: string; tone: string }> = {
   'import-create': { label: '批次匯入建帳', tone: 'ltps-ah-badge-accent' },
   'import-attach-app': { label: '批次匯入開通', tone: 'ltps-ah-badge-accent' },
   'upsert-app': { label: '更新系統註冊表', tone: 'ltps-ah-badge-super' },
+  'delete-app': { label: '刪除自訂系統', tone: 'ltps-ah-badge-danger' },
 };
 
 function AuditLogsPanel({ appId }: { appId?: string | null }) {

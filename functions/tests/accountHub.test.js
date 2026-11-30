@@ -11,6 +11,7 @@ const {
   canViewAppAccounts,
   canManageAppAccounts,
   assertCanMutateAccount,
+  assertCanDeleteApp,
   projectAccountForCaller,
 } = require('../lib/permissions.cjs');
 const {
@@ -408,6 +409,51 @@ describe('validateAppDefinition 系統網址安全性防線', () => {
     expect(validateAppDefinition({ ...baseApp, url: 'ftp://example.com' }).valid).toBe(false);
     expect(validateAppDefinition({ ...baseApp, url: 'http://evil.example.com' }).valid).toBe(false);
     expect(validateAppDefinition({ ...baseApp, url: 'not a url' }).valid).toBe(false);
+  });
+});
+
+describe('刪除自訂系統保護規則（assertCanDeleteApp）', () => {
+  const superAdmin = resolveActorContext({
+    uid: 'super-1',
+    email: 'mihsia@gmail.com',
+    accountDoc: {
+      uid: 'super-1',
+      email: 'mihsia@gmail.com',
+      globalStatus: 'active',
+      isSuperAdmin: true,
+      apps: {},
+    },
+  });
+  const appAdmin = resolveActorContext({
+    uid: 'app-admin-1',
+    email: 'fin@tmail.ilc.edu.tw',
+    accountDoc: {
+      uid: 'app-admin-1',
+      email: 'fin@tmail.ilc.edu.tw',
+      globalStatus: 'active',
+      isSuperAdmin: false,
+      apps: { finance: { status: 'active', role: 'admin' } },
+    },
+  });
+
+  it('允許校級超管刪除自訂系統（如 ltps-portal、music）', () => {
+    const res = assertCanDeleteApp({ actor: superAdmin, appId: 'ltps-portal' });
+    expect(res.allowed).toBe(true);
+    expect(res.appId).toBe('ltps-portal');
+  });
+
+  it('禁止刪除內建核心系統（finance、board、patrol、portal）', () => {
+    for (const coreId of ['finance', 'board', 'patrol', 'portal']) {
+      const res = assertCanDeleteApp({ actor: superAdmin, appId: coreId });
+      expect(res.allowed).toBe(false);
+      expect(res.error).toContain('內建核心系統');
+    }
+  });
+
+  it('拒絕非校級超管執行刪除系統操作', () => {
+    const res = assertCanDeleteApp({ actor: appAdmin, appId: 'ltps-portal' });
+    expect(res.allowed).toBe(false);
+    expect(res.error).toContain('僅校級超級管理員');
   });
 });
 

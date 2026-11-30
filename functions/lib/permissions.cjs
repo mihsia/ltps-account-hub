@@ -187,6 +187,23 @@ function projectAccountForCaller(accountDoc, { mode = 'app', appId = null }) {
   };
 }
 
+/**
+ * 驗證呼叫者是否可刪除指定的自訂系統（僅限校級超級管理員，且禁止刪除內建核心系統）。
+ */
+function assertCanDeleteApp({ actor, appId, defaultApps = DEFAULT_APPS }) {
+  if (!canManageHub(actor)) {
+    return { allowed: false, error: '僅校級超級管理員可刪除已註冊系統' };
+  }
+  const normalized = typeof appId === 'string' ? appId.trim().toLowerCase() : '';
+  if (!normalized || !/^[a-z0-9][a-z0-9-_]{1,31}$/.test(normalized)) {
+    return { allowed: false, error: '無效的系統代碼（appId）' };
+  }
+  if (defaultApps && Object.prototype.hasOwnProperty.call(defaultApps, normalized)) {
+    return { allowed: false, error: `內建核心系統「${normalized}」受保護，無法刪除` };
+  }
+  return { allowed: true, error: null, appId: normalized };
+}
+
 module.exports = {
   resolveActorContext,
   canViewHub,
@@ -194,5 +211,6 @@ module.exports = {
   canViewAppAccounts,
   canManageAppAccounts,
   assertCanMutateAccount,
+  assertCanDeleteApp,
   projectAccountForCaller,
 };

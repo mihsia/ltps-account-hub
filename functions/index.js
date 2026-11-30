@@ -27,6 +27,7 @@ const {
   canViewAppAccounts,
   canManageAppAccounts,
   assertCanMutateAccount,
+  assertCanDeleteApp,
   projectAccountForCaller,
 } = require('./lib/permissions.cjs');
 const {
@@ -906,6 +907,78 @@ exports.accounts_upsertApp = onCall(async (request) => {
   });
 
   return { app: appDef };
+});
+
+exports.accounts_deleteApp = onCall(async (request) => {
+  const db = getAccountsDb();
+  const appsMap = await loadAppsMap(db);
+  const actor = await requireActor(request, db, appsMap);
+
+  const check = assertCanDeleteApp({ actor, appId: request.data?.appId });
+  if (!check.allowed) {
+    throw new HttpsError(
+      canManageHub(actor) ? 'invalid-argument' : 'permission-denied',
+      check.error,
+    );
+  }
+  const targetAppId = check.appId;
+
+  const appRef = db.collection('apps').doc(targetAppId);
+  const appSnap = await appRef.get();
+  if (!appSnap.exists) {
+    throw new HttpsError('not-found', `找不到自訂系統「${targetAppId}」`);
+  }
+  const beforeApp = { id: appSnap.id, ...appSnap.data() };
+
+  // 刪除 Firestore 系統註冊表文件
+  await appRef.delete();
+
+  // 同步清理所有教職員帳號中殘留的該系統權限標籤並刷新 Custom Claims
+  const nextAppsMap = { ...appsMap };
+  delete nextAppsMap[targetAppId];
+
+  const accountsSnap = await db.collection('accounts').get();
+  const now = new Date().toISOString();
+  let cleanedAccounts = 0;
+
+  for (const docSnap of accountsSnap.docs) {
+    const acc = { uid: docSnap.id, ...docSnap.data() };
+    if (!acc.apps || !Object.prototype.hasOwnProperty.call(acc.apps, targetAppId)) {
+      continue;
+    }
+    const nextApps = { ...acc.apps };
+    delete nextApps[targetAppId];
+    const nextVersion = (acc.claimsVersion || 1) + 1;
+    const nextDoc = {
+      ...acc,
+      apps: nextApps,
+      claimsVersion: nextVersion,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    };
+
+    await docSnap.ref.update({
+      apps: nextApps,
+      claimsVersion: nextVersion,
+      updatedAt: now,
+      updatedBy: actor.uid,
+    });
+    await syncClaims(acc.uid, nextDoc, nextAppsMap).catch(() => {});
+    cleanedAccounts += 1;
+  }
+
+  await writeLog(db, {
+    action: 'delete-app',
+    scope: 'global',
+    targetUid: null,
+    targetEmail: null,
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    before: beforeApp,
+    after: { deleted: true, appId: targetAppId, cleanedAccounts },
+  });
+
+  return { appId: targetAppId, deleted: true, cleanedAccounts };
 });
 
 // ---------------------------------------------------------------------------

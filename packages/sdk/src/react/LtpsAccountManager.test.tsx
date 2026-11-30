@@ -73,6 +73,7 @@ function createMockClient(): AccountHubClient {
     importAccounts: vi.fn(async () => ({ results: [] })),
     listApps: vi.fn(async () => ({ apps: Object.values(DEFAULT_APPS) })),
     upsertApp: vi.fn(async (app) => ({ app })),
+    deleteApp: vi.fn(async (appId) => ({ appId, deleted: true, cleanedAccounts: 0 })),
     listLogs: vi.fn(async () => ({ logs: [] })),
   };
 }
