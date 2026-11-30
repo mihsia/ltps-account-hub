@@ -6,7 +6,7 @@
 
 1. **獨立 Firebase 專案（`ltps-account-hub`）**：
    - 使用預設資料庫 **`(default)`** 集中存放全校 `/accounts/{uid}`、`/apps/{appId}`（含 `targetProjectId`）與 `/accountLogs/{logId}`。
-   - 獨立 Hosting 站台：**`https://ltps-account-hub.web.app`**（全校帳號管理後台）。
+   - 獨立前端站台：**`https://ltps-account-hub.mihsia.workers.dev`**（全校帳號管理後台）。
 2. **跨專案 Custom Token Broker（`accounts_issueAppToken`）**：
    - 教職員在任一業務系統點擊 Google 登入 → 向 `ltps-account-hub` 完成認證 → 由 `accounts_issueAppToken` 簽發目標專案的 Firebase Custom Token（攜帶該專案專屬的精簡 Custom Claims，並保留既有 UID）。
    - 各業務系統的 `firestore.rules` 直接驗證 Custom Claims，**零額外查表計費、完全突破跨專案限制**。
@@ -22,7 +22,7 @@
 
 ### 1. 在 Firebase Console 準備 `ltps-account-hub` 專案
 1. 建立 Firestore 資料庫（**`(default)`**，位置 `asia-east1 (Taiwan)`，正式環境模式）。
-2. 啟用 **Authentication → Google 登入**，並在 **Authorized domains** 加入業務系統網域（例如 `ltps-finance-budget.web.app`）。
+2. 啟用 **Authentication → Google 登入**，並在 **Authorized domains** 加入業務系統網域（例如 `ltps-finance-budget.mihsia.workers.dev`）。
 3. 升級至 **Blaze 方案**（Cloud Functions v2 與 Secret Manager 所需；學校用量落在免費額度內）。
 4. 在 **專案設定 → 一般 → 你的應用程式** 新增一個 Web App，複製設定填入 `console/.env`。
 
