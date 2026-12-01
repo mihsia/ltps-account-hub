@@ -44,7 +44,7 @@ export const DEFAULT_APPS: Record<string, AppDefinition> = {
     name: '利澤國小基金預算管理系統',
     shortName: '財務預算',
     description: '年度校務基本資料、歲入歲出、預算書表與議會報表填報系統',
-    url: 'https://ltps-finance-budget.web.app',
+    url: 'https://ltps-finance-budget.mihsia.workers.dev',
     targetProjectId: 'ltps-finance-budget',
     accountViewerModules: ['settings'],
     roles: [
@@ -75,7 +75,7 @@ export const DEFAULT_APPS: Record<string, AppDefinition> = {
     name: '校長儀表板',
     shortName: '校長儀表板',
     description: '校務即時彙整統計儀表板（/board）',
-    url: 'https://ltps-finance-budget.web.app/board',
+    url: 'https://ltps-finance-budget.mihsia.workers.dev/board',
     targetProjectId: 'ltps-finance-budget',
     accountViewerModules: [],
     roles: [

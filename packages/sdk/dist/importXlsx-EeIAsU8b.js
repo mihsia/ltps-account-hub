@@ -2,8 +2,8 @@ var y = Object.defineProperty;
 var g = (e, t, s) => t in e ? y(e, t, { enumerable: !0, configurable: !0, writable: !0, value: s }) : e[t] = s;
 var A = (e, t, s) => g(e, typeof t != "symbol" ? t + "" : t, s);
 import { httpsCallable as _ } from "firebase/functions";
-const O = "ltps-account-hub", x = "(default)", G = "https://ltps-account-hub.mihsia.workers.dev", k = "@tmail.ilc.edu.tw", I = ["tmail.ilc.edu.tw", "gmail.com"];
-function H(e) {
+const O = "ltps-account-hub", v = "(default)", x = "https://ltps-account-hub.mihsia.workers.dev", k = "@tmail.ilc.edu.tw", G = ["tmail.ilc.edu.tw", "gmail.com"];
+function I(e) {
   if (typeof e != "string") return null;
   const t = e.trim();
   if (!t) return null;
@@ -30,7 +30,7 @@ const E = [
     name: "利澤國小基金預算管理系統",
     shortName: "財務預算",
     description: "年度校務基本資料、歲入歲出、預算書表與議會報表填報系統",
-    url: "https://ltps-finance-budget.web.app",
+    url: "https://ltps-finance-budget.mihsia.workers.dev",
     targetProjectId: "ltps-finance-budget",
     accountViewerModules: ["settings"],
     roles: [
@@ -61,7 +61,7 @@ const E = [
     name: "校長儀表板",
     shortName: "校長儀表板",
     description: "校務即時彙整統計儀表板（/board）",
-    url: "https://ltps-finance-budget.web.app/board",
+    url: "https://ltps-finance-budget.mihsia.workers.dev/board",
     targetProjectId: "ltps-finance-budget",
     accountViewerModules: [],
     roles: [
@@ -128,7 +128,7 @@ const p = {
   role: null,
   modules: []
 };
-function U({
+function H({
   profileState: e,
   account: t,
   appId: s,
@@ -187,7 +187,7 @@ function U({
     reason: `此帳號尚未開通「${(o == null ? void 0 : o.name) || s}」使用權限，請聯絡系統管理員。`
   };
 }
-function $(e, t, s) {
+function U(e, t, s) {
   var u;
   if (!e || e.g !== 1)
     return {
@@ -218,7 +218,7 @@ function $(e, t, s) {
     modules: L(o.m, r)
   };
 }
-function q(e, t) {
+function $(e, t) {
   return e != null && e.allowed ? e.isSuperAdmin || e.isAppAdmin || e.modules.includes(t) : !1;
 }
 class T extends Error {
@@ -235,7 +235,7 @@ const D = {
   pendingCredential: null,
   pendingEmail: null
 };
-function v(e, t) {
+function q(e, t) {
   switch (t.type) {
     case "set-error":
       return { ...e, error: t.error };
@@ -389,27 +389,27 @@ function z(e, t) {
   return u.length === 0 ? { rows: [], error: "找不到任何帳號資料列，請確認範本中至少有一筆資料。" } : { rows: u, error: null };
 }
 export {
-  x as A,
+  v as A,
   b as D,
-  I as E,
+  G as E,
   T as G,
   O as H,
   E as V,
   V as a,
   k as b,
-  G as c,
+  x as c,
   W as d,
   B as e,
   R as f,
   L as g,
   M as h,
-  U as i,
-  $ as j,
-  q as k,
+  H as i,
+  U as j,
+  $ as k,
   D as l,
   C as m,
   F as n,
   z as p,
-  v as r,
-  H as s
+  q as r,
+  I as s
 };
